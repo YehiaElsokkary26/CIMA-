@@ -1,8 +1,11 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { Camera, Eye, KeyRound, Loader2, LogOut, Trash2 } from 'lucide-react'
+import { Camera, Eye, KeyRound, Loader2, LogOut, ShieldCheck, Trash2 } from 'lucide-react'
 import { useUIStore } from '@/store/uiStore'
 import { useAuth } from '@/hooks/useAuth'
+import { useBlockedPeople, useSetBlocked } from '@/hooks/useModeration'
+import { LegalLinks } from './LegalPage'
 import { usersApi } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -64,6 +67,13 @@ export default function SettingsPage() {
           </section>
         )}
 
+        {user?.isAdmin && (
+          <Link to="/admin" className="press flex items-center justify-between gap-3 min-h-[52px] px-3 bg-k-mustard text-k-ink border-[1.5px] border-foreground">
+            <span className="flex items-center gap-2.5"><ShieldCheck size={16} aria-hidden="true" /><b className="text-[14px]">Review reports</b></span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        )}
+
         <section className="flex flex-col gap-2">
           <h2 className="k-label text-[11px] font-semibold">Theme</h2>
           <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 border-[1.5px] border-foreground">
@@ -118,6 +128,8 @@ export default function SettingsPage() {
 
         {user?.email && <ChangePassword email={user.email} />}
 
+        <BlockedPeople />
+
         <button
           type="button"
           onClick={logout}
@@ -144,6 +156,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
+        <LegalLinks className="-mb-5" />
         <p className="k-label text-[10px] text-muted-foreground text-center">Klaket v0.1.0 · كلاكيت</p>
       </div>
 
@@ -169,6 +182,34 @@ export default function SettingsPage() {
         />
       )}
     </div>
+  )
+}
+
+/** People you blocked. Hidden until there is someone in it. */
+function BlockedPeople() {
+  const { data } = useBlockedPeople()
+  const setBlocked = useSetBlocked()
+  if (!data?.length) return null
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="k-label text-[11px] font-semibold">Blocked people</h2>
+      <ul className="border-[1.5px] border-foreground bg-field">
+        {data.map((p) => (
+          <li key={p.id} className="flex items-center gap-3 p-2.5 border-b border-rule last:border-b-0">
+            <Avatar name={p.name} src={p.avatarUrl} size="sm" />
+            <b className="text-[14px] flex-1 truncate">{p.name}</b>
+            <button
+              type="button"
+              disabled={setBlocked.isPending}
+              onClick={() => setBlocked.mutate({ userId: p.id, blocked: false }, { onSuccess: () => toast.success(`${p.name} is unblocked.`) })}
+              className="press min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+            >
+              Unblock
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

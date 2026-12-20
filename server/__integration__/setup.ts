@@ -43,6 +43,13 @@ vi.spyOn(supabaseAdmin.storage, 'from').mockImplementation((bucket: string) => (
   },
 }) as any)
 
+/** Supabase bans requested by the API: user id → ban_duration. */
+export const bans = new Map<string, string>()
+vi.spyOn(supabaseAdmin.auth.admin, 'updateUserById').mockImplementation(async (id: string, attrs: any) => {
+  bans.set(id, attrs.ban_duration)
+  return { data: { user: null }, error: null } as any
+})
+
 // Deleting the auth user is what Supabase does; the real FK cascade does the rest.
 vi.spyOn(supabaseAdmin.auth.admin, 'deleteUser').mockImplementation(async (id: string) => {
   const c = new Client({ connectionString: process.env.DATABASE_URL })

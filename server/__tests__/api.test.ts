@@ -105,8 +105,23 @@ describe('authentication', () => {
     expect(res.body.code).toBe('TOKEN_INVALID')
   })
 
+  it('says "unavailable", not "bad login", when the database is down', async () => {
+    const headers = signIn('t', { id: ids.me })
+    db.on(/SELECT role, is_admin, suspended_at FROM profiles/, () => { throw Object.assign(new Error(''), { code: 'ECONNREFUSED' }) })
+    const res = await request(app).get('/api/notifications').set(headers)
+    expect(res.status).toBe(503)
+    expect(res.body.code).toBe('UNAVAILABLE')
+  })
+
+  it('says "unavailable" when Supabase sign-in is down', async () => {
+    const { state } = await import('./helpers')
+    state.authError = Object.assign(new Error('fetch failed'), { name: 'AuthRetryableFetchError', status: 0 })
+    const res = await request(app).get('/api/notifications').set('Authorization', 'Bearer t')
+    expect(res.status).toBe(503)
+  })
+
   it('creates a missing profile row on first request, never trusting an unknown role', async () => {
-    db.on(/SELECT role FROM profiles/, () => ({ rows: [] }))
+    db.on(/SELECT role, is_admin, suspended_at FROM profiles/, () => ({ rows: [] }))
     const inserts: unknown[][] = []
     db.on(/INSERT INTO profiles/, (p) => { inserts.push(p); return { rows: [] } })
     // simulate a sign-up that sent role: 'admin' in its metadata
@@ -152,7 +167,7 @@ describe('films', () => {
   })
 
   describe('upload (POST /api/films)', () => {
-    const valid = { title: 'Bread Line', genre: ['Drama'], year: 2026, runtime: 10, videoUrl: 'https://cdn.example.com/b.mp4' }
+    const valid = { title: 'Bread Line', genre: ['Drama'], year: 2026, runtime: 10, videoUrl: `https://klaket.test/storage/v1/object/public/films/${ids.me}/b.mp4` }
 
     it('is only for filmmakers', async () => {
       const headers = signIn('v', { id: ids.me, role: 'viewer' })
@@ -180,6 +195,11 @@ describe('films', () => {
     })
 
     it.each([
+      ['no video', { videoUrl: undefined }],
+      ['a video on another site', { videoUrl: 'https://cdn.example.com/b.mp4' }],
+      ['someone else’s video', { videoUrl: `https://klaket.test/storage/v1/object/public/films/${ids.other}/b.mp4` }],
+      ['a path that climbs out of the folder', { videoUrl: `https://klaket.test/storage/v1/object/public/films/${ids.me}/..%2f${ids.other}%2fb.mp4` }],
+      ['a trailer on another site', { trailerUrl: 'https://cdn.example.com/t.mp4' }],
       ['a javascript: URL', { videoUrl: 'javascript:alert(1)' }],
       ['a data: URL', { thumbnailUrl: 'data:text/html,hi' }],
       ['a year before cinema', { year: 1500 }],
@@ -304,13 +324,13 @@ describe('films', () => {
     it('picks last week’s most-voted film and stores it', async () => {
       let stored: string | null = null
       db.on(/SELECT film_id FROM featured_films/, () => ({ rows: stored ? [{ film_id: stored }] : [] }))
-      db.on(/FROM\s+votes\s+WHERE\s+week_start = date_trunc\('week', now\(\) AT TIME ZONE 'UTC'\)::date - 7/, [{ film_id: ids.film }])
+      db.on(/FROM\s+votes v[\s\S]+WHERE\s+v\.week_start = date_trunc\('week', now\(\) AT TIME ZONE 'UTC'\)::date - 7/, [{ film_id: ids.film }])
       db.on(/INSERT INTO featured_films/, (p) => { stored = p[0] as string; return { rows: [] } })
       db.on(/FROM\s+films f/, [filmRow()])
       const res = await request(app).get('/api/films/featured/week')
       expect(res.status).toBe(200)
       expect(stored).toBe(ids.film)
-      const pick = db.called(/GROUP\s+BY film_id/)[0]
+      const pick = db.called(/GROUP\s+BY v\.film_id/)[0]
       expect(pick.sql).toMatch(/ORDER\s+BY COUNT\(\*\) DESC/)
     })
 

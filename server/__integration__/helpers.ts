@@ -54,8 +54,12 @@ export async function newUser(meta: Record<string, unknown> = {}, email?: string
 export const filmmaker = (name = 'Hana Bakkali') => newUser({ name, role: 'filmmaker' })
 export const viewer = (name = 'Omar Viewer') => newUser({ name, role: 'viewer' })
 
+/** Address of a file in this person's own storage folder. */
+export const fileUrl = (owner: TestUser, bucket = 'films', name = 'cut.mp4') =>
+  `${process.env.SUPABASE_URL}/storage/v1/object/public/${bucket}/${owner.id}/${name}`
+
 export async function makeFilm(owner: TestUser, body: Record<string, unknown> = {}) {
-  const res = await api().post('/api/films').set(owner.auth).send({ title: 'The Tram', genre: ['Drama'], ...body })
+  const res = await api().post('/api/films').set(owner.auth).send({ title: 'The Tram', genre: ['Drama'], videoUrl: fileUrl(owner), ...body })
   if (res.status !== 201) throw new Error(`makeFilm ${res.status} ${JSON.stringify(res.body)}`)
   return res.body
 }
@@ -63,6 +67,6 @@ export async function makeFilm(owner: TestUser, body: Record<string, unknown> = 
 /** Fresh slate between test files. */
 export async function wipe() {
   await sql(`TRUNCATE public.featured_films, public.votes, public.ratings, public.reviews,
-             public.notifications, public.cima_members, public.cima_requests, public.films CASCADE`)
+             public.notifications, public.cima_members, public.cima_requests, public.films, public.blocks, public.reports CASCADE`)
   await sql('DELETE FROM storage.objects')
 }

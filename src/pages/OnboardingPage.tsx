@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom'
 import { Camera, Loader2, Play } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/authStore'
@@ -25,7 +24,6 @@ const ROLES = [
 ]
 
 export default function OnboardingPage() {
-  const navigate = useNavigate()
   const setRole = useAuthStore((s) => s.setRole)
   const { updateRole } = useAuth()
 
@@ -34,8 +32,7 @@ export default function OnboardingPage() {
     if (updateRole.isPending) return
     try {
       await updateRole.mutateAsync(role)
-      setRole(role)
-      navigate('/home', { replace: true })
+      setRole(role) // OnboardingRoute then opens the next screen.
     } catch {
       // useAuth shows the error toast; stay here so they can try again.
     }

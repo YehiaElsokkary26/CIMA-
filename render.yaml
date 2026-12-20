@@ -1,0 +1,36 @@
+# Render blueprint: one web service that runs the website and the API together.
+# Render → New → Blueprint → pick this repository, then fill in the values it asks for.
+# Full steps: README, "Put it online".
+services:
+  - type: web
+    name: klaket
+    runtime: node
+    plan: free
+    branch: master
+    # Render sets NODE_ENV=production, which would skip the build tools.
+    buildCommand: npm ci --include=dev --ignore-scripts && npm --prefix server ci --include=dev && npm run build:all
+    startCommand: npm start
+    healthCheckPath: /api/live
+    # Deploy only when you press the button, not on every push.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      # From Supabase. The service role key and database URL are secrets.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      # Built into the website, so anyone can see these two and the contact email.
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_CONTACT_EMAIL
+        sync: false

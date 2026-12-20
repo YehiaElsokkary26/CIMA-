@@ -1,5 +1,5 @@
 import { Router, Response, NextFunction } from 'express'
-import { query, supabaseAdmin } from '../db'
+import { query, supabaseAdmin, transaction } from '../db'
 import { authMiddleware, optionalAuth, AuthRequest } from '../middleware/auth'
 import { validate, validUuid, updateUserSchema, roleChangeSchema, deleteAccountSchema } from '../lib/validators'
 import { AppError, notFound } from '../lib/errors'
@@ -12,7 +12,8 @@ export function mapUser(u: any, counts?: { films: number; cima: number; reviews:
   return {
     id:                      u.id,
     name:                    u.name,
-    ...(includeEmail ? { email: u.email } : {}),
+    // Private to you: never part of anyone else's view of your profile.
+    ...(includeEmail ? { email: u.email, isAdmin: !!u.is_admin } : {}),
     role:                    u.role,
     bio:                     u.bio         ?? undefined,
     school:                  u.school      ?? undefined,
@@ -51,15 +52,59 @@ router.get('/:id', validUuid('id'), optionalAuth, async (req: AuthRequest, res: 
   try {
     const result = await query('SELECT * FROM profiles WHERE id = $1', [req.params.id])
     if (!result.rowCount) throw notFound('User')
+    const isMe = req.userId === req.params.id
+    if (result.rows[0].suspended_at && !req.isAdmin) throw notFound('User')
     const counts = await getUserCounts(req.params.id as string)
-    res.json(mapUser(result.rows[0], counts, req.userId === req.params.id))
+    let isBlocked: boolean | undefined
+    if (req.userId && !isMe) {
+      const b = await query('SELECT 1 FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [req.userId, req.params.id])
+      isBlocked = !!b.rowCount
+    }
+    res.json({ ...mapUser(result.rows[0], counts, isMe), isBlocked })
   } catch (err) { next(err) }
 })
 
 // ---- GET /api/users/:id/films -----------------------------------------------
-router.get('/:id/films', validUuid('id'), async (req, res: Response, next: NextFunction) => {
+router.get('/:id/films', validUuid('id'), optionalAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    res.json(await listFilms({ uploaderId: req.params.id as string }))
+    res.json(await listFilms({ uploaderId: req.params.id as string, viewerId: req.userId }))
+  } catch (err) { next(err) }
+})
+
+// ---- GET /api/users/me/blocks  (people you blocked) -------------------------
+router.get('/me/blocks', authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const r = await query(
+      `SELECT p.id, p.name, p.avatar_url FROM blocks b JOIN profiles p ON p.id = b.blocked_id
+       WHERE b.blocker_id = $1 ORDER BY b.created_at DESC`,
+      [req.userId]
+    )
+    res.json(r.rows.map((p) => ({ id: p.id, name: p.name, avatarUrl: p.avatar_url ?? undefined })))
+  } catch (err) { next(err) }
+})
+
+// ---- PUT / DELETE /api/users/:id/block  (both are safe to repeat) -----------
+// The other person isn't told. Blocking also ends any crew or call sheets.
+router.put('/:id/block', validUuid('id'), authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  const pair = [req.userId, req.params.id]
+  try {
+    if (req.userId === req.params.id) throw new AppError('You can’t block yourself', 400, 'SELF_BLOCK')
+    const target = await query('SELECT id FROM profiles WHERE id = $1', [req.params.id])
+    if (!target.rowCount) throw notFound('User')
+    await transaction(async (client) => {
+      await client.query('INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', pair)
+      await client.query('DELETE FROM cima_members WHERE (owner_id = $1 AND member_id = $2) OR (owner_id = $2 AND member_id = $1)', pair)
+      await client.query('DELETE FROM cima_requests WHERE (from_user_id = $1 AND to_user_id = $2) OR (from_user_id = $2 AND to_user_id = $1)', pair)
+      await client.query('DELETE FROM notifications WHERE user_id = $1 AND from_user_id = $2', pair)
+    })
+    res.json({ blocked: true })
+  } catch (err) { next(err) }
+})
+
+router.delete('/:id/block', validUuid('id'), authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    await query('DELETE FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [req.userId, req.params.id])
+    res.json({ blocked: false })
   } catch (err) { next(err) }
 })
 

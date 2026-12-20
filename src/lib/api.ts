@@ -1,4 +1,7 @@
 import axios from 'axios'
+import { useAuthStore } from '@/store/authStore'
+import { toast } from '@/store/toastStore'
+import type { ReportReason, ReportTarget } from './reportReasons'
 import type { Film, User, Review, CimaRequest, CimaMember, SentCimaRequest, Notification } from '@/types'
 
 const api = axios.create({
@@ -22,6 +25,15 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (res) => res,
   async (err) => {
+    if (err.response?.status === 403 && err.response.data?.code === 'SUSPENDED') {
+      // Several requests can fail at once: sign out and say so only once.
+      if (useAuthStore.getState().isLoggedIn) {
+        useAuthStore.getState().logout()
+        toast.error(err.response.data.message)
+      }
+      const { supabase } = await import('./supabase')
+      supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    }
     if (err.response?.status === 401) {
       // Try to refresh the Supabase session before giving up
       try {
@@ -112,6 +124,36 @@ export const notificationsApi = {
   unreadCount: () => api.get<{ count: number }>('/notifications/unread-count'),
   markRead: (id: string) => api.patch(`/notifications/${id}/read`),
   markAllRead: () => api.patch('/notifications/read-all'),
+}
+
+// ---- Reports and blocking ----------------------------------------------------
+export interface ReportInput { targetType: ReportTarget; targetId: string; reason: ReportReason; details?: string }
+
+export const moderationApi = {
+  report: (data: ReportInput) => api.post<{ ok: true }>('/reports', data),
+  block: (userId: string) => api.put<{ blocked: boolean }>(`/users/${userId}/block`),
+  unblock: (userId: string) => api.delete<{ blocked: boolean }>(`/users/${userId}/block`),
+  blocked: () => api.get<{ id: string; name: string; avatarUrl?: string }[]>('/users/me/blocks'),
+}
+
+// ---- Admin (404 for everyone else) --------------------------------------------
+export interface OpenReport {
+  targetType: ReportTarget
+  targetId: string
+  filmId?: string
+  label: string
+  owner?: { id: string; name: string; isAdmin: boolean; suspended: boolean }
+  count: number
+  firstAt: string
+  reports: { reason: ReportReason; details: string | null; createdAt: string; reporter: string | null }[]
+}
+export interface ResolveInput { targetType: ReportTarget; targetId: string; action: 'dismiss' | 'remove' | 'suspend' }
+
+export const adminApi = {
+  reports: () => api.get<OpenReport[]>('/admin/reports'),
+  resolve: (data: ResolveInput) => api.post<{ ok: true; closed: number; signInBlocked?: boolean }>('/admin/resolve', data),
+  suspended: () => api.get<{ id: string; name: string; email: string; suspendedAt: string }[]>('/admin/suspended'),
+  restore: (userId: string) => api.post<{ ok: true }>(`/admin/users/${userId}/restore`),
 }
 
 export default api

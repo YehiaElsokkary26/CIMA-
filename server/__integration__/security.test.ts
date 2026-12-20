@@ -6,7 +6,7 @@ import { sql, asRole, filmmaker, viewer, makeFilm, api, wipe, type TestUser } fr
  * can do by going straight to the database, skipping the Express API.
  */
 
-const TABLES = ['profiles', 'films', 'featured_films', 'ratings', 'votes', 'reviews', 'cima_requests', 'cima_members', 'notifications']
+const TABLES = ['profiles', 'films', 'featured_films', 'ratings', 'votes', 'reviews', 'cima_requests', 'cima_members', 'notifications', 'blocks', 'reports']
 
 let a: TestUser
 let b: TestUser

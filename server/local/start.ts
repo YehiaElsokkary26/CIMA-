@@ -8,7 +8,7 @@
  *   api        Express on 3097
  *   web        Vite on http://localhost:5183
  *
- * The first run applies db/schema.sql and the demo seed (accounts and
+ * Every start applies new db/migrations; the first also runs the demo seed (accounts and
  * passwords are in db/seed.ts). Delete server/local/.data to start over.
  */
 import EmbeddedPostgres from 'embedded-postgres'
@@ -16,6 +16,7 @@ import { Client } from 'pg'
 import { spawn, type ChildProcess } from 'child_process'
 import fs from 'fs'
 import path from 'path'
+import { runMigrations } from '../db/migrator'
 import { startFakeSupabase } from './fake-supabase'
 
 const ROOT = path.resolve(__dirname, '..', '..')
@@ -81,10 +82,10 @@ async function main() {
     await c.query('ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS last_sign_in_at timestamptz')
     await c.end()
   }
-  // Re-applied every start (it is idempotent) so schema changes land locally.
   const c = new Client({ connectionString: DATABASE_URL })
   await c.connect()
-  await c.query(fs.readFileSync(path.join(SERVER, 'db', 'schema.sql'), 'utf8'))
+  await c.query('ALTER TABLE storage.objects ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now()')
+  for (const name of await runMigrations(c)) console.log(`[local] database updated: ${name}`)
   await c.end()
 
   await startFakeSupabase({ port: PORTS.supabase, databaseUrl: DATABASE_URL, dataDir: DATA })

@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom'
 import Still from '@/components/klaket/Still'
+import { LegalLinks } from './LegalPage'
+import { returnPath } from '@/lib/returnPath'
 
 // First screen for signed-out visitors: a wall of posters and two ways in.
 export default function WelcomePage() {
+  const cameForFilm = returnPath().startsWith('/film/')
   return (
     <div className="h-full scroll-container bg-k-ink text-k-paper">
       <div className="min-h-full max-w-md mx-auto flex flex-col">
@@ -27,6 +30,11 @@ export default function WelcomePage() {
           <p className="text-[18px] leading-snug mt-2.5 max-w-[30ch]">
             Post your films. Find your crew. One premiere every week.
           </p>
+          {cameForFilm && (
+            <p className="mt-2 px-3 py-2.5 bg-k-mustard text-k-ink text-[14.5px] font-semibold">
+              Someone shared a film with you. Sign in or create an account to watch it.
+            </p>
+          )}
           <div className="grid grid-cols-3 border-[1.5px] border-k-smoke mt-3.5">
             <div className="slate-cell border-e-[1.5px] border-k-smoke text-k-sand">Films<b className="text-k-paper">Student shorts</b></div>
             <div className="slate-cell border-e-[1.5px] border-k-smoke text-k-sand">Vote<b className="text-k-paper">Every week</b></div>
@@ -51,6 +59,7 @@ export default function WelcomePage() {
             <span>I HAVE AN ACCOUNT</span>
             <span lang="ar" className="font-arabic font-bold text-[13px]">عندي حساب</span>
           </Link>
+          <LegalLinks className="text-k-sand" />
         </div>
       </div>
     </div>

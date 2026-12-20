@@ -34,7 +34,7 @@ export const createFilmSchema = z.object({
   runtime:      z.number().int().positive().max(600).optional(),
   year:         z.number().int().min(1888).max(new Date().getFullYear() + 1).optional(),
   thumbnailUrl: httpUrl.optional(),
-  videoUrl:     httpUrl.optional(),
+  videoUrl:     httpUrl,
   trailerUrl:   httpUrl.optional(),
   aspectRatio:  z.enum(['16:9', '4:5', '2:3']).optional(),
   uploaderRole: shortText(100).optional(),
@@ -68,6 +68,20 @@ export const updateReviewSchema = z.object({
   body:   z.string().trim().min(2).max(4000),
   rating: z.number().int().min(1).max(5).nullable().optional(),
 })
+
+export const reportSchema = z.object({
+  targetType: z.enum(['film', 'note', 'user']),
+  targetId:   uuidParam,
+  reason:     z.enum(['stolen', 'harassment', 'sexual', 'violence', 'spam', 'other']),
+  details:    shortText(1000).optional(),
+})
+
+/** A person can't be "removed", only suspended. */
+export const resolveReportSchema = z.object({
+  targetType: z.enum(['film', 'note', 'user']),
+  targetId:   uuidParam,
+  action:     z.enum(['dismiss', 'remove', 'suspend']),
+}).refine((v) => !(v.targetType === 'user' && v.action === 'remove'), { message: 'Suspend people instead', path: ['action'] })
 
 export const deleteAccountSchema = z.object({
   confirm: z.literal('DELETE'),

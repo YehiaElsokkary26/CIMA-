@@ -11,6 +11,8 @@ type Handler = (params: unknown[], sql: string) => { rows?: any[]; rowCount?: nu
 export const state = {
   handlers: [] as Array<{ pattern: RegExp; handler: any }>,
   calls: [] as Array<{ sql: string; params: unknown[] }>,
+  /** Set to make Supabase Auth itself fail. */
+  authError: null as Error | null,
   users: {} as Record<string, { id: string; email: string; user_metadata?: Record<string, unknown> }>,
 }
 
@@ -30,6 +32,7 @@ export const db = {
   reset() {
     state.handlers.length = 0
     state.calls.length = 0
+    state.authError = null
     for (const k of Object.keys(state.users)) delete state.users[k]
   },
   called(pattern: RegExp) {
@@ -40,7 +43,7 @@ export const db = {
 /** Register a signed-in user; requests send `Authorization: Bearer <token>`. */
 export function signIn(token: string, user: { id: string; email?: string; role?: 'filmmaker' | 'viewer' }) {
   state.users[token] = { id: user.id, email: user.email ?? `${user.id}@test.local`, user_metadata: { role: user.role } }
-  db.on(/SELECT role FROM profiles WHERE id = \$1/, (params) =>
+  db.on(/SELECT role, is_admin, suspended_at FROM profiles WHERE id = \$1/, (params) =>
     params[0] === user.id ? { rows: [{ role: user.role ?? 'viewer' }] } : { rows: [] },
   )
   return { Authorization: `Bearer ${token}` }
@@ -64,6 +67,7 @@ export function fakeDbModule() {
     supabaseAdmin: {
       auth: {
         getUser: async (token: string) => {
+          if (state.authError) return { data: { user: null }, error: state.authError }
           const user = state.users[token]
           return user ? { data: { user }, error: null } : { data: { user: null }, error: new Error('bad token') }
         },

@@ -1,10 +1,9 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest'
-import { api, sql, filmmaker, viewer, makeFilm, wipe } from './helpers'
+import { api, sql, fileUrl, filmmaker, viewer, makeFilm, wipe } from './helpers'
 import { storage } from './setup'
 
 // Account features (frontend audit, step 3): delete account, edit/delete
 // films and notes, and crew management.
-const PUBLIC = 'https://proj.supabase.co/storage/v1/object/public'
 
 beforeAll(wipe)
 beforeEach(() => storage.reset())
@@ -66,11 +65,12 @@ describe('edit and delete your films', () => {
     const fm = await filmmaker()
     const someoneElse = await filmmaker()
     const film = await makeFilm(fm, {
-      videoUrl: `${PUBLIC}/films/${fm.id}/cut.mp4`,
-      thumbnailUrl: `${PUBLIC}/thumbnails/${fm.id}/poster.png`,
-      // A URL pointing at someone else's file must never be deleted.
-      trailerUrl: `${PUBLIC}/trailers/${someoneElse.id}/theirs.mp4`,
+      videoUrl: fileUrl(fm, 'films', 'cut.mp4'),
+      thumbnailUrl: fileUrl(fm, 'thumbnails', 'poster.png'),
     })
+    // Films from before the API checked could point at someone else's file,
+    // which must never be deleted.
+    await sql('UPDATE films SET trailer_url = $1 WHERE id = $2', [fileUrl(someoneElse, 'trailers', 'theirs.mp4'), film.id])
     storage.put('films', `${fm.id}/cut.mp4`)
     storage.put('thumbnails', `${fm.id}/poster.png`)
     storage.put('trailers', `${someoneElse.id}/theirs.mp4`)

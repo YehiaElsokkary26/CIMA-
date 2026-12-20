@@ -18,6 +18,19 @@ export function storagePathFromUrl(url: string | null | undefined): { bucket: st
   return { bucket: m[1], path: decodeURIComponent(m[2]) }
 }
 
+/** Is this URL a file in ownerId's own folder of that bucket, on our Supabase project? */
+export function isOwnFile(url: string, bucket: (typeof BUCKETS)[number], ownerId: string): boolean {
+  try {
+    const u = new URL(url)
+    if (u.origin !== new URL(process.env.SUPABASE_URL!).origin || u.search || u.hash) return false
+    const prefix = `/storage/v1/object/public/${bucket}/${ownerId}/`
+    const file = u.pathname.slice(prefix.length)
+    return u.pathname.startsWith(prefix) && !!file && !/\/|%2f|%5c/i.test(file)
+  } catch {
+    return false
+  }
+}
+
 /** Delete the given public URLs, keeping only those inside ownerId's folder. */
 export async function removeOwnedFiles(ownerId: string, urls: Array<string | null | undefined>): Promise<number> {
   const byBucket = new Map<string, string[]>()

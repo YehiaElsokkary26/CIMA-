@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, Bell, MessageSquare, Star, UserPlus, Users } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Bell, MessageSquare, ShieldAlert, Star, UserPlus, Users } from 'lucide-react'
 import { useMarkAllRead, useMarkRead, useNotifications } from '@/hooks/useNotifications'
 import { useFeaturedFilm } from '@/hooks/useFilms'
 import { weekNumber } from '@/lib/klaket'
@@ -16,6 +16,7 @@ const KIND: Record<Notification['type'], { icon: React.ElementType; bg: string; 
   rating:        { icon: Star,          bg: '#F1B51C', fg: '#15120E', href: (n) => (n.filmId ? `/film/${n.filmId}` : '/home') },
   cima_request:  { icon: Users,         bg: '#C42320', fg: '#F1E8D3', href: () => '/crew' },
   cima_accepted: { icon: Users,         bg: '#1A6A65', fg: '#F1E8D3', href: () => '/crew' },
+  moderation:    { icon: ShieldAlert,   bg: '#15120E', fg: '#F1E8D3', href: () => '/rules' },
   follower:      { icon: UserPlus,      bg: '#F7F0E0', fg: '#15120E', href: (n) => (n.fromUser ? `/profile/${n.fromUser.id}` : '/profile/me') },
 }
 

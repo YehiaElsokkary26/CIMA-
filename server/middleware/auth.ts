@@ -1,15 +1,29 @@
 import { Request, Response, NextFunction } from 'express'
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin, query } from '../db'
-import { AppError } from '../lib/errors'
+import { AppError, unavailable } from '../lib/errors'
 
 export interface AuthRequest extends Request {
   userId?:   string
   userRole?: string
+  isAdmin?:  boolean
+}
+
+interface Access { role: string; is_admin?: boolean; suspended_at?: string | null }
+const ACCESS_SQL = 'SELECT role, is_admin, suspended_at FROM profiles WHERE id = $1'
+
+/** Fills in who is calling. Throws for a suspended account. */
+function attach(req: AuthRequest, user: User, access: Access) {
+  if (access.suspended_at) {
+    throw new AppError('This account has been suspended for breaking the community rules.', 403, 'SUSPENDED')
+  }
+  req.userId   = user.id
+  req.userRole = access.role
+  req.isAdmin  = !!access.is_admin
 }
 
 /**
- * Looks up this verified Supabase user's role from our profiles table.
+ * Looks up this verified Supabase user's role and standing in our profiles table.
  *
  * Safety net: the handle_new_user DB trigger is supposed to create the
  * profile row at signup, but if it didn't fire for any reason (timing,
@@ -17,12 +31,9 @@ export interface AuthRequest extends Request {
  * verified Supabase Auth user is never stuck without a profile row.
  * Bootstraps from the same auth metadata the trigger itself reads.
  */
-async function getOrCreateRole(user: User): Promise<string> {
-  const profileRes = await query<{ role: string }>(
-    'SELECT role FROM profiles WHERE id = $1',
-    [user.id]
-  )
-  if (profileRes.rowCount) return profileRes.rows[0].role
+async function getAccess(user: User): Promise<Access> {
+  const profileRes = await query<Access>(ACCESS_SQL, [user.id])
+  if (profileRes.rowCount) return profileRes.rows[0]
 
   const meta = (user.user_metadata ?? {}) as { name?: string; role?: string }
   const name = meta.name || user.email?.split('@')[0] || ''
@@ -33,11 +44,13 @@ async function getOrCreateRole(user: User): Promise<string> {
      ON CONFLICT (id) DO NOTHING`,
     [user.id, name, user.email ?? '', role]
   )
-  const retry = await query<{ role: string }>(
-    'SELECT role FROM profiles WHERE id = $1',
-    [user.id]
-  )
-  return retry.rows[0]?.role ?? role
+  const retry = await query<Access>(ACCESS_SQL, [user.id])
+  return retry.rows[0] ?? { role }
+}
+
+/** Supabase Auth didn't answer (no status) or is failing, so we can't tell whether the token is good. */
+function authServiceDown(error: { name?: string; status?: number } | null): boolean {
+  return !!error && (error.name === 'AuthRetryableFetchError' || (error.status ?? 0) >= 500 || error.status === 429)
 }
 
 /**
@@ -59,22 +72,27 @@ export async function authMiddleware(
   try {
     const { data: { user }, error } = await supabaseAdmin.auth.getUser(token)
 
+    if (authServiceDown(error)) {
+      next(unavailable())
+      return
+    }
     if (error || !user) {
       next(new AppError('Token is invalid or expired', 401, 'TOKEN_INVALID'))
       return
     }
 
-    req.userId   = user.id
-    req.userRole = await getOrCreateRole(user)
-    next()
-  } catch {
-    next(new AppError('Token is invalid or expired', 401, 'TOKEN_INVALID'))
+    attach(req, user, await getAccess(user))
+  } catch (err) {
+    // Our side failed (usually the database), not the person's sign-in.
+    next(err)
+    return
   }
+  next()
 }
 
 /**
- * Same as authMiddleware but never rejects — simply leaves req.userId undefined
- * when no valid token is present.
+ * Same as authMiddleware, but without a valid token it simply leaves req.userId
+ * undefined. Only a suspended account is turned away, so the app signs it out.
  */
 export async function optionalAuth(
   req: AuthRequest,
@@ -85,11 +103,11 @@ export async function optionalAuth(
   if (header?.startsWith('Bearer ')) {
     try {
       const { data: { user }, error } = await supabaseAdmin.auth.getUser(header.slice(7))
-      if (!error && user) {
-        req.userId   = user.id
-        req.userRole = await getOrCreateRole(user)
-      }
-    } catch { /* ignore — token verification failure is fine for optional auth */ }
+      if (!error && user) attach(req, user, await getAccess(user))
+    } catch (err) {
+      if (err instanceof AppError) { next(err); return }
+      // Anything else: carry on signed out.
+    }
   }
   next()
 }

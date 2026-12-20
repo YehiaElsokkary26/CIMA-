@@ -4,6 +4,7 @@
  * (votes this week, laurels, weekKey, uploader).
  */
 import { query } from '../db'
+import { notBlockedSql } from './moderation'
 
 /** Monday of the current voting week, in UTC (the same week the app shows). */
 export const VOTE_WEEK_SQL = `date_trunc('week', now() AT TIME ZONE 'UTC')::date`
@@ -75,6 +76,8 @@ export interface ListFilmsOptions {
   sort?: FilmSort
   uploaderId?: string
   savedBy?: string
+  /** Who is looking: films by people they blocked are left out. */
+  viewerId?: string
   /** Search title, logline, genre and filmmaker name. */
   q?: string
   /** Only films released in the current voting week (UTC). */
@@ -87,7 +90,7 @@ export interface ListFilmsOptions {
 export const MAX_PAGE = 100
 
 export async function listFilms(opts: ListFilmsOptions = {}) {
-  const where: string[] = []
+  const where: string[] = ['p.suspended_at IS NULL']
   const params: unknown[] = []
   const add = (value: unknown) => {
     params.push(value)
@@ -95,6 +98,7 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   }
   if (opts.genre) where.push(`${add(opts.genre)} = ANY(f.genre)`)
   if (opts.uploaderId) where.push(`f.uploader_id = ${add(opts.uploaderId)}`)
+  if (opts.viewerId) where.push(notBlockedSql(add(opts.viewerId), 'f.uploader_id'))
   if (opts.thisWeek) where.push(`(f.created_at AT TIME ZONE 'UTC')::date >= ${VOTE_WEEK_SQL}`)
   if (opts.q) {
     // Escape LIKE wildcards so "100%" is searched literally.
@@ -107,7 +111,7 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   let sql = FILM_SELECT
   // A watchlist: only films this person saved, most recently saved first.
   if (savedRef) sql += ` JOIN saved_films s ON s.film_id = f.id AND s.user_id = ${savedRef}`
-  if (where.length) sql += ` WHERE ${where.join(' AND ')}`
+  sql += ` WHERE ${where.join(' AND ')}`
 
   // f.id last keeps the order stable, so pages never repeat or skip a film.
   const order: Record<FilmSort, string> = {
@@ -127,8 +131,9 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   return result.rows.map(mapFilm)
 }
 
-export async function getFilm(id: string) {
-  const result = await query(`${FILM_SELECT} WHERE f.id = $1`, [id])
+/** One film. Films by suspended accounts are hidden unless includeHidden (admins). */
+export async function getFilm(id: string, { includeHidden = false } = {}) {
+  const result = await query(`${FILM_SELECT} WHERE f.id = $1${includeHidden ? '' : ' AND p.suspended_at IS NULL'}`, [id])
   return mapFilm(result.rows[0] ?? null)
 }
 
@@ -145,11 +150,13 @@ export async function getOrPickFilmOfTheWeek(): Promise<string | null> {
   if (existing.rowCount) return existing.rows[0].film_id
 
   const winner = await query<{ film_id: string }>(
-    `SELECT film_id
-     FROM   votes
-     WHERE  week_start = ${VOTE_WEEK_SQL} - 7
-     GROUP  BY film_id
-     ORDER  BY COUNT(*) DESC, MIN(created_at) ASC
+    `SELECT v.film_id
+     FROM   votes v
+     JOIN   films f    ON f.id = v.film_id
+     JOIN   profiles p ON p.id = f.uploader_id AND p.suspended_at IS NULL
+     WHERE  v.week_start = ${VOTE_WEEK_SQL} - 7
+     GROUP  BY v.film_id
+     ORDER  BY COUNT(*) DESC, MIN(v.created_at) ASC
      LIMIT  1`
   )
   if (!winner.rowCount) return null

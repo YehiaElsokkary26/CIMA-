@@ -3,10 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "concurrently -k -n api,web -c red,yellow \"npm --prefix server run dev\" \"vite\"",
     "dev:web": "vite",
     "build": "tsc && vite build",
+    "build:all": "npm run build && npm --prefix server run build",
+    "start": "node server/dist/index.js",
     "preview": "vite preview",
     "server": "npm --prefix server run dev",
     "postinstall": "npm --prefix server install --no-audit --no-fund",
@@ -25,7 +30,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-masonry-css": "^1.0.16",
-    "react-router-dom": "^6.26.2",
+    "react-router-dom": "^7.18.8",
     "tailwind-merge": "^2.5.2",
     "zustand": "^5.0.0"
   },

@@ -23,6 +23,19 @@ export function conflict(msg: string) {
   return new AppError(msg, 409, 'CONFLICT')
 }
 
+const OUTAGE_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT', 'EAI_AGAIN', 'EPIPE', 'EHOSTUNREACH', 'ENETUNREACH',
+  '57P01', '57P02', '57P03', '53300']) // Postgres: shutting down, starting up, too many connections
+
+/** The database or Supabase can't be reached, as opposed to refusing this request. */
+export function isOutage(err: any): boolean {
+  return OUTAGE_CODES.has(err?.code) || /^08/.test(err?.code ?? '') ||
+    /timeout exceeded when trying to connect|connection terminated|tenant or user not found/i.test(err?.message ?? '')
+}
+
+export function unavailable() {
+  return new AppError('Klaket is having trouble right now. Try again in a minute.', 503, 'UNAVAILABLE')
+}
+
 // Global error handler — mount LAST in Express
 export function errorHandler(
   err: any,
@@ -30,6 +43,10 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ) {
+  if (!(err instanceof AppError) && isOutage(err)) {
+    console.error('Service unreachable:', err?.code || err?.message)
+    err = unavailable()
+  }
   if (err instanceof AppError) {
     res.status(err.statusCode).json({ message: err.message, code: err.code })
     return
@@ -42,6 +59,13 @@ export function errorHandler(
   }
   if (err?.type === 'entity.too.large') {
     res.status(413).json({ message: 'Request body is too large', code: 'TOO_LARGE' })
+    return
+  }
+
+  // Missing static file, or a malformed URL
+  if (err?.status === 404 || err?.status === 400) {
+    const missing = err.status === 404
+    res.status(err.status).json({ message: missing ? 'Not found' : 'Bad request', code: missing ? 'NOT_FOUND' : 'BAD_REQUEST' })
     return
   }
 

@@ -1,27 +1,26 @@
 /**
- * Runs schema.sql against your Supabase database.
+ * Brings the database in server/.env up to date. Safe to run any time.
  *
- * Usage (from inside /server):
- *   npm run migrate
- *
- * Alternatively, paste schema.sql directly into the Supabase SQL Editor
- * (Dashboard → SQL Editor → New query) for a one-click setup.
+ *   npm run migrate      (from inside /server)
  */
-import fs from 'fs'
-import path from 'path'
 import { pool } from './index'
+import { runMigrations } from './migrator'
 
 async function migrate() {
-  console.log('🔄  Running Klaket migrations…')
-  const sql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8')
-
+  console.log('🔄  Checking the Klaket database…')
   try {
-    await pool.query(sql)
-    console.log('✅  Migration complete — all tables and triggers are ready.')
+    const client = await pool.connect()
+    try {
+      const ran = await runMigrations(client)
+      ran.forEach((name) => console.log(`  ✓ ${name}`))
+      console.log(ran.length ? '✅  Database updated.' : '✅  Already up to date.')
+    } finally {
+      client.release()
+    }
   } catch (err: any) {
-    console.error('❌  Migration failed:', err?.message ?? err)
-    console.error('    Tip: make sure DATABASE_URL and SUPABASE_URL are set in server/.env')
-    process.exit(1)
+    console.error('❌  Migration failed, and the failed step was undone:', err?.message || err?.code || err)
+    console.error('    Tip: check DATABASE_URL in server/.env')
+    process.exitCode = 1
   } finally {
     await pool.end()
   }

@@ -1,10 +1,11 @@
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useUIStore } from '@/store/uiStore'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import { supabase } from '@/lib/supabase'
 import { usersApi } from '@/lib/api'
+import { arrivedSignedIn, rememberReturnPath, returnPath } from '@/lib/returnPath'
 import ToastContainer from '@/components/ui/Toast'
 import AppShell from '@/components/layout/AppShell'
 import WelcomePage from '@/pages/WelcomePage'
@@ -24,12 +25,15 @@ import DiscoverPage from '@/pages/DiscoverPage'
 import NotificationsPage from '@/pages/NotificationsPage'
 import RevealPage from '@/pages/RevealPage'
 import SettingsPage from '@/pages/SettingsPage'
+import AdminPage from '@/pages/AdminPage'
+import LegalPage from '@/pages/LegalPage'
 
 // ─── Route guards ────────────────────────────────────────────────────────────
 
+// Signing in lands here too: it opens the link they came for, or Home.
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
-  if (isLoggedIn) return <Navigate to="/home" replace />
+  if (isLoggedIn) return <Navigate to={returnPath()} replace />
   return <>{children}</>
 }
 
@@ -37,14 +41,20 @@ function OnboardingRoute({ children }: { children: React.ReactNode }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const hasSelectedRole = useAuthStore((s) => s.hasSelectedRole)
   if (!isLoggedIn) return <Navigate to="/welcome" replace />
-  if (hasSelectedRole) return <Navigate to="/home" replace />
+  if (hasSelectedRole) return <Navigate to={returnPath()} replace />
   return <>{children}</>
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const hasSelectedRole = useAuthStore((s) => s.hasSelectedRole)
-  if (!isLoggedIn) return <Navigate to="/welcome" replace />
+  const { pathname, search } = useLocation()
+  const ready = isLoggedIn && hasSelectedRole
+  useEffect(() => { if (ready) arrivedSignedIn() }, [ready])
+  if (!isLoggedIn) {
+    rememberReturnPath(pathname + search)
+    return <Navigate to="/welcome" replace />
+  }
   if (!hasSelectedRole) return <Navigate to="/onboarding" replace />
   return <>{children}</>
 }
@@ -76,7 +86,17 @@ export default function App() {
 
   // Supabase session restoration + auth state sync
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session }, error }) => {
+      // The saved login is gone or no longer valid: show the app signed out, or
+      // everything they try would fail. If Supabase just can't be reached, the
+      // login may still be good, so leave it.
+      if (!session && error?.name !== 'AuthRetryableFetchError') {
+        if (useAuthStore.getState().isLoggedIn) {
+          logout()
+          toast.error('You’ve been signed out. Sign in again to continue.')
+        }
+        return
+      }
       if (session?.user) {
         try {
           const profile = (await usersApi.get(session.user.id)).data
@@ -118,6 +138,11 @@ export default function App() {
         {/* Not guarded: the reset link signs you in, and the page must stay open. */}
         <Route path="/reset-password" element={<ResetPasswordPage />} />
 
+        {/* Open to everyone */}
+        <Route path="/rules" element={<LegalPage doc="rules" />} />
+        <Route path="/terms" element={<LegalPage doc="terms" />} />
+        <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+
         {/* Role selection: signed in, no role yet */}
         <Route path="/onboarding" element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
 
@@ -138,6 +163,7 @@ export default function App() {
           <Route path="/discover" element={<DiscoverPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<Navigate to="/home" replace />} />
         </Route>
       </Routes>

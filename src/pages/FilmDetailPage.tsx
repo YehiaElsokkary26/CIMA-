@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, Loader2, MessageSquare, Pencil, Play, Share2, Trash2 } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Flag, Loader2, MessageSquare, Pencil, Play, Share2, Trash2 } from 'lucide-react'
 import {
   useAddReview, useDeleteFilm, useDeleteReview, useFilm, useFilmReviews, useMyVoteThisWeek,
   useRateFilm, useToggleSave, useUpdateReview, useVoteFilm,
@@ -19,6 +19,7 @@ import Avatar from '@/components/ui/Avatar'
 import EmptyState from '@/components/ui/EmptyState'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import EditFilmDialog from '@/components/klaket/EditFilmDialog'
+import ReportDialog from '@/components/klaket/ReportDialog'
 
 function tcToSeconds(tc: string): number {
   const [h, m, s] = tc.split(':').map((n) => parseInt(n, 10) || 0)
@@ -55,6 +56,7 @@ export default function FilmDetailPage() {
   const [confirmDeleteFilm, setConfirmDeleteFilm] = useState(false)
   const [editingNote, setEditingNote] = useState<{ id: string; tc: string | null; text: string } | null>(null)
   const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null)
+  const [reporting, setReporting] = useState<{ target: 'film' | 'note'; id: string; name: string } | null>(null)
 
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/home'))
 
@@ -271,6 +273,15 @@ export default function FilmDetailPage() {
                 </Button>
               )}
             </div>
+            {user && !isOwn && (
+              <button
+                type="button"
+                onClick={() => setReporting({ target: 'film', id: film.id, name: film.title })}
+                className="press self-start inline-flex items-center gap-1.5 min-h-[40px] k-label text-[10.5px] text-muted-foreground hover:text-foreground underline underline-offset-4"
+              >
+                <Flag size={13} aria-hidden="true" /> Report this film
+              </button>
+            )}
             {isOwn && (
               <div className="flex gap-2">
                 <button
@@ -405,6 +416,16 @@ export default function FilmDetailPage() {
                       <span className="text-[12px] text-muted-foreground">
                         {n.rating ? `★ ${n.rating} · ` : ''}{formatTimeAgo(n.createdAt)}
                       </span>
+                      {user && user.id !== n.userId && (
+                        <button
+                          type="button"
+                          onClick={() => setReporting({ target: 'note', id: n.id, name: text })}
+                          aria-label={`Report ${n.user?.name ?? 'this person'}’s note`}
+                          className="ms-auto w-9 h-9 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/5 press"
+                        >
+                          <Flag size={14} aria-hidden="true" />
+                        </button>
+                      )}
                       {user?.id === n.userId && editingNote?.id !== n.id && (
                         <span className="ms-auto flex gap-1">
                           <button
@@ -517,6 +538,7 @@ export default function FilmDetailPage() {
         </section>
       </div>
 
+      {reporting && <ReportDialog target={reporting.target} targetId={reporting.id} name={reporting.name} onClose={() => setReporting(null)} />}
       {editingFilm && <EditFilmDialog film={film} onClose={() => setEditingFilm(false)} />}
       {confirmDeleteFilm && (
         <ConfirmDialog
