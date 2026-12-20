@@ -5,6 +5,6 @@ export default defineConfig({
     include: ['__tests__/**/*.test.ts'],
     setupFiles: ['__tests__/setup.ts'],
     environment: 'node',
-    env: { NODE_ENV: 'test', RATE_LIMIT_PER_MINUTE: '10000' },
+    env: { NODE_ENV: 'test', RATE_LIMIT_PER_MINUTE: '10000', SUPABASE_URL: 'https://klaket.test' },
   },
 })

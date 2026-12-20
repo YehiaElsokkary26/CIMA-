@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertCircle, Bookmark, Film as FilmIcon, GraduationCap, Handshake, Loader2, LogOut, MapPin, Pencil, Users } from 'lucide-react'
+import { AlertCircle, Ban, Bookmark, Film as FilmIcon, Flag, GraduationCap, Handshake, Loader2, LogOut, MapPin, Pencil, Users } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import type { Film } from '@/types'
 import { useAuth } from '@/hooks/useAuth'
 import { useFilmsByUser, useProfile, useSavedFilms } from '@/hooks/useFilms'
 import { useAcceptCimaRequest, useCima, useCrewStatus, useSendCimaRequest } from '@/hooks/useCima'
+import { useSetBlocked } from '@/hooks/useModeration'
 import { cn } from '@/lib/utils'
 import { toast } from '@/store/toastStore'
 import Still from '@/components/klaket/Still'
@@ -16,6 +17,7 @@ import Avatar from '@/components/ui/Avatar'
 import Button from '@/components/ui/Button'
 import EmptyState from '@/components/ui/EmptyState'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
+import ReportDialog from '@/components/klaket/ReportDialog'
 
 type Tab = 'Films' | 'Saved' | 'Crew'
 
@@ -40,6 +42,9 @@ export default function ProfilePage() {
   // Each profile opens on its films (Saved only exists on your own).
   useEffect(() => setTab('Films'), [profileId])
   const [confirmLogout, setConfirmLogout] = useState(false)
+  const [confirmBlock, setConfirmBlock] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const setBlocked = useSetBlocked()
   // A banner link that won't load falls back to the illustrated portrait.
   const [failedBanner, setFailedBanner] = useState<string | null>(null)
 
@@ -164,7 +169,12 @@ export default function ProfilePage() {
       <div className="max-w-5xl mx-auto px-4">
         {/* Actions */}
         <div className="flex flex-col gap-2 py-4">
-          {!isOwn && (
+          {!isOwn && profile.isBlocked && (
+            <p className="border-[1.5px] border-foreground bg-card px-3 py-2.5 text-[14px]">
+              You blocked {profile.name}. Their films and notes are hidden from you, and they can’t contact you.
+            </p>
+          )}
+          {!isOwn && !profile.isBlocked && (
             <button
               type="button"
               onClick={ask}
@@ -180,6 +190,29 @@ export default function ProfilePage() {
                     ? 'ACCEPT THEIR CALL SHEET'
                     : 'SEND CALL SHEET'}
             </button>
+          )}
+          {!isOwn && (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setReporting(true)}
+                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5"
+              >
+                <Flag size={14} aria-hidden="true" /> Report
+              </button>
+              <button
+                type="button"
+                disabled={setBlocked.isPending}
+                onClick={() =>
+                  profile.isBlocked
+                    ? setBlocked.mutate({ userId: profile.id, blocked: false }, { onSuccess: () => toast.success(`${profile.name} is unblocked.`) })
+                    : setConfirmBlock(true)
+                }
+                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+              >
+                <Ban size={14} aria-hidden="true" /> {profile.isBlocked ? 'Unblock' : 'Block'}
+              </button>
+            </div>
           )}
           {isOwn && isFilmmaker && (
             <button
@@ -269,7 +302,7 @@ export default function ProfilePage() {
               <EmptyState
                 icon={FilmIcon}
                 title="No films yet"
-                subtitle={isOwn && isFilmmaker ? 'Slate your first film and release it to the week’s vote.' : 'Nothing released yet.'}
+                subtitle={profile.isBlocked ? 'Films by people you blocked are hidden.' : isOwn && isFilmmaker ? 'Slate your first film and release it to the week’s vote.' : 'Nothing released yet.'}
                 action={
                   isOwn && isFilmmaker ? (
                     <Link to="/upload" className="press inline-flex items-center min-h-[44px] px-4 bg-k-red text-k-paper font-extrabold text-[13px]">
@@ -328,6 +361,22 @@ export default function ProfilePage() {
         </section>
       </div>
 
+      {reporting && <ReportDialog target="user" targetId={profile.id} name={profile.name} onClose={() => setReporting(false)} />}
+      {confirmBlock && (
+        <ConfirmDialog
+          title={`Block ${profile.name}?`}
+          body="They leave your crew, can’t send you call sheets or leave notes on your films, and their films and notes are hidden from you. They aren’t told."
+          confirm="BLOCK"
+          busy={setBlocked.isPending}
+          onCancel={() => setConfirmBlock(false)}
+          onConfirm={() =>
+            setBlocked.mutate({ userId: profile.id, blocked: true }, {
+              onSuccess: () => toast.success(`${profile.name} is blocked.`),
+              onSettled: () => setConfirmBlock(false),
+            })
+          }
+        />
+      )}
       {confirmLogout && (
         <ConfirmDialog
           title="Sign out of Klaket?"

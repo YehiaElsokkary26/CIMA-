@@ -8,6 +8,7 @@ import { authMiddleware, AuthRequest } from '../middleware/auth'
 import { validUuid } from '../lib/validators'
 import { notFound, conflict, AppError } from '../lib/errors'
 import { createNotification } from '../lib/notify'
+import { assertNotBlocked } from '../lib/moderation'
 
 const router = Router()
 
@@ -80,8 +81,9 @@ router.post('/request/:targetUserId', validUuid('targetUserId'), authMiddleware,
     next(new AppError('You can’t send a call sheet to yourself', 400, 'SELF_REQUEST')); return
   }
   try {
-    const targetRes = await query('SELECT id FROM profiles WHERE id = $1', [targetUserId])
+    const targetRes = await query('SELECT id FROM profiles WHERE id = $1 AND suspended_at IS NULL', [targetUserId])
     if (!targetRes.rowCount) throw notFound('User')
+    await assertNotBlocked(req.userId!, targetUserId)
 
     const already = await query(
       'SELECT 1 FROM cima_members WHERE owner_id = $1 AND member_id = $2',

@@ -3,6 +3,7 @@ import { Client } from 'pg'
 import fs from 'fs'
 import os from 'os'
 import path from 'path'
+import { loadMigrations, runMigrations } from '../db/migrator'
 
 const PORT = Number(process.env.IT_PG_PORT) || 54329
 let pg: EmbeddedPostgres | undefined
@@ -36,9 +37,11 @@ async function prepare() {
   const c = new Client({ connectionString: url })
   await c.connect()
   await c.query(fs.readFileSync(path.join(__dirname, 'bootstrap.sql'), 'utf8'))
-  const schema = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8')
-  await c.query(schema)
-  await c.query(schema) // must be safe to re-run
+  // First as a database from before migrations were tracked, like the live one.
+  await c.query(loadMigrations()[0].sql)
+  const ran = await runMigrations(c)
+  const again = await runMigrations(c)
+  if (ran.length !== loadMigrations().length || again.length) throw new Error(`migrations ran ${ran}, then ${again}`)
   await c.end()
 
   process.env.DATABASE_URL = url

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Camera, Eye, Loader2 } from 'lucide-react'
 import { AccountExistsError, useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
@@ -14,7 +14,6 @@ const ROLES: { role: UserRole; label: string; desc: string; icon: typeof Camera 
 ]
 
 export default function RegisterPage() {
-  const navigate = useNavigate()
   const { register, resendConfirmation } = useAuth()
 
   const [name, setName] = useState('')
@@ -38,9 +37,8 @@ export default function RegisterPage() {
       const result = await register.mutateAsync({ name, email, password, role })
       if (result.status === 'confirm-email') {
         setSentTo(result.email)
-        return
       }
-      navigate(result.user.role ? '/home' : '/onboarding', { replace: true })
+      // Otherwise they're signed in, and PublicOnlyRoute opens the next screen.
     } catch (err: unknown) {
       if (err instanceof AccountExistsError) {
         setAccountExists(true)
@@ -162,7 +160,10 @@ export default function RegisterPage() {
           </button>
         </div>
         <p className="text-[12.5px] text-muted-foreground">
-          By continuing you agree to the community rules: credit your crew and only upload work you made.
+          By creating an account you confirm you’re 13 or older and agree to the{' '}
+          <Link to="/terms" className="font-semibold text-foreground underline underline-offset-2">terms</Link> and{' '}
+          <Link to="/rules" className="font-semibold text-foreground underline underline-offset-2">community rules</Link>. See how we use your data in{' '}
+          <Link to="/privacy" className="font-semibold text-foreground underline underline-offset-2">privacy</Link>.
         </p>
       </form>
     </AuthFrame>

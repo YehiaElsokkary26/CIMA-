@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config'
 
-// Real-SQL tests: an embedded Postgres with schema.sql applied (twice).
+// Real-SQL tests: an embedded Postgres with db/migrations applied.
 export default defineConfig({
   test: {
     include: ['__integration__/**/*.test.ts'],

@@ -1,4 +1,4 @@
--- Minimal stand-ins for the Supabase pieces schema.sql relies on.
+-- Minimal stand-ins for the Supabase pieces db/migrations rely on.
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN BYPASSRLS;
@@ -26,7 +26,8 @@ CREATE TABLE storage.objects (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   bucket_id text REFERENCES storage.buckets(id),
   name text NOT NULL,
-  owner uuid
+  owner uuid,
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS

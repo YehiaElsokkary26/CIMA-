@@ -11,7 +11,7 @@ const MB = 1024 * 1024
  */
 export const MAX_UPLOAD_MB = Math.max(1, Number(import.meta.env.VITE_MAX_UPLOAD_MB) || 50)
 
-/** Bucket limits from server/db/schema.sql, capped by the project limit above. */
+/** Bucket limits from server/db/migrations, capped by the project limit above. */
 const LIMITS: Record<string, { maxBytes: number; types: string[]; kind: string }> = {
   films:      { maxBytes: Math.min(500, MAX_UPLOAD_MB) * MB, types: VIDEO, kind: 'an MP4, MOV or WebM video' },
   trailers:   { maxBytes: Math.min(100, MAX_UPLOAD_MB) * MB, types: VIDEO, kind: 'an MP4, MOV or WebM video' },

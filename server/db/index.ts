@@ -97,7 +97,8 @@ export async function transaction<T>(
     await client.query('COMMIT')
     return result
   } catch (err) {
-    await client.query('ROLLBACK')
+    // If the connection itself died, keep the original error.
+    await client.query('ROLLBACK').catch(() => {})
     throw err
   } finally {
     client.release()

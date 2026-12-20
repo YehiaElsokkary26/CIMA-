@@ -29,7 +29,7 @@ export interface FakeSupabaseOptions {
 const SECRET = crypto.randomBytes(32)
 const MB = 1024 * 1024
 
-/** Same limits as the buckets in db/schema.sql. */
+/** Same limits as the buckets in db/migrations. */
 const BUCKETS: Record<string, { maxBytes: number; types: string[] }> = {
   films:      { maxBytes: 500 * MB, types: ['video/mp4', 'video/quicktime', 'video/webm'] },
   trailers:   { maxBytes: 100 * MB, types: ['video/mp4', 'video/quicktime', 'video/webm'] },
@@ -124,6 +124,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
   const passwords: Record<string, string> = fs.existsSync(passwordsFile) ? JSON.parse(fs.readFileSync(passwordsFile, 'utf8')) : {}
   const savePasswords = () => fs.writeFileSync(passwordsFile, JSON.stringify(passwords))
   const refreshTokens = new Map<string, string>() // token → user id
+  const banned = new Set<string>() // user ids; forgotten on restart
 
   async function getUser(id: string) {
     const r = await db.query('SELECT id, email, raw_user_meta_data, email_confirmed_at, created_at FROM auth.users WHERE id = $1', [id])
@@ -223,6 +224,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
         if (!row || !passwords[row.id] || !checkPassword(String(body.password ?? ''), passwords[row.id])) {
           return authError(res, 400, 'invalid_credentials', 'Invalid login credentials')
         }
+        if (banned.has(row.id)) return authError(res, 400, 'user_banned', 'User is banned')
         if (!row.email_confirmed_at) return authError(res, 400, 'email_not_confirmed', 'Email not confirmed')
         await db.query('UPDATE auth.users SET last_sign_in_at = now() WHERE id = $1', [row.id]).catch(() => {})
         return send(res, 200, session(toUser(row)))
@@ -276,6 +278,14 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
         const exists = await db.query('SELECT 1 FROM auth.users WHERE email = lower($1)', [body.email])
         if (exists.rowCount) return authError(res, 422, 'email_exists', 'A user with this email address has already been registered')
         return send(res, 200, await createUser(body.email, body.password ?? crypto.randomUUID(), body.user_metadata ?? {}, !!body.email_confirm))
+      }
+      if (id && req.method === 'PUT') {
+        const body = await json()
+        const user = await getUser(id)
+        if (!user) return authError(res, 404, 'user_not_found', 'User not found')
+        if (body.ban_duration === 'none') banned.delete(id)
+        else if (body.ban_duration) banned.add(id)
+        return send(res, 200, user)
       }
       if (id && req.method === 'DELETE') {
         const r = await db.query('DELETE FROM auth.users WHERE id = $1 RETURNING id', [id])
@@ -350,6 +360,9 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
       if (fs.existsSync(file) && req.headers['x-upsert'] !== 'true') return storageError(409, 'Duplicate', 'The resource already exists')
       fs.mkdirSync(path.dirname(file), { recursive: true })
       fs.writeFileSync(file, data)
+      // Supabase lists every file in storage.objects; the daily cleanup reads it.
+      await db.query('DELETE FROM storage.objects WHERE bucket_id = $1 AND name = $2', [bucket, objectPath])
+      await db.query('INSERT INTO storage.objects (bucket_id, name) VALUES ($1, $2)', [bucket, objectPath])
       return send(res, 200, { Key: `${bucket}/${objectPath}`, Id: crypto.randomUUID() })
     }
 
@@ -363,6 +376,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
         const file = filePath(rm[1], p)
         if (fs.existsSync(file)) {
           fs.unlinkSync(file)
+          await db.query('DELETE FROM storage.objects WHERE bucket_id = $1 AND name = $2', [rm[1], p])
           removed.push({ name: p })
         }
       }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import AuthFrame, { FormError } from '@/components/klaket/AuthFrame'
@@ -7,7 +7,6 @@ import { Clap } from '@/components/klaket/primitives'
 import Input from '@/components/ui/Input'
 
 export default function LoginPage() {
-  const navigate = useNavigate()
   const location = useLocation()
   const { login, resendConfirmation } = useAuth()
   const prefill = (location.state as { email?: unknown } | null)?.email
@@ -24,13 +23,17 @@ export default function LoginPage() {
     setUnconfirmed(false)
     setResent(false)
     try {
+      // Signed in: the route guard (PublicOnlyRoute) opens the next screen.
       await login.mutateAsync({ email, password })
-      navigate('/home', { replace: true })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : ''
       if (/not confirmed|confirm/i.test(msg)) {
         setUnconfirmed(true)
         setError('Confirm your email first. Click the link we sent you, then sign in.')
+        return
+      }
+      if (/banned|suspended/i.test(msg)) {
+        setError('This account has been suspended for breaking the community rules.')
         return
       }
       setError(

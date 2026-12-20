@@ -14,7 +14,7 @@ A mobile-first PWA for film and media students and young filmmakers: post films,
 | Backend     | Node.js + Express + TypeScript                 |
 | Auth        | Supabase Auth (email/password)                 |
 | Database    | Supabase PostgreSQL (via `pg` pooler)          |
-| File uploads| Multer → local `/uploads` folder              |
+| File uploads| Browser → Supabase Storage                     |
 
 ---
 
@@ -26,13 +26,15 @@ A mobile-first PWA for film and media students and young filmmakers: post films,
 2. Choose a region close to you
 3. Set a strong database password and save it
 
-### 2. Run the Database Schema
+### 2. Set Up the Database
 
-In your Supabase dashboard:
+After filling in `server/.env` (step 3) and running `npm install` in `server`:
 
-1. Click **SQL Editor** → **New query**
-2. Paste the contents of `server/db/schema.sql`
-3. Click **Run**
+```bash
+npm --prefix server run migrate
+```
+
+Run it again after every update: it applies only what is new. To change the database, add the next numbered file to `server/db/migrations` and never edit one that has been applied.
 
 This creates:
 - `profiles` table (linked to `auth.users` via FK + trigger)
@@ -86,7 +88,7 @@ npm install
 cd server && npm install && cd ..
 ```
 
-### 5. Seed Demo Data (optional)
+### 5. Seed Demo Data (optional, never on a live project)
 
 Populates 8 demo users, 7 films, ratings, reviews, and notifications:
 
@@ -116,6 +118,23 @@ Open [http://localhost:5173](http://localhost:5173)
 
 ---
 
+## Put it online
+
+The website and the API run as one service. `render.yaml` describes it for [Render](https://render.com); any host that runs Node 20.19 or newer works with the same commands and variables.
+
+1. **Database:** with `server/.env` pointing at the live project, run `npm --prefix server run migrate`, and again after every update that changes the database. Never run the demo seed on the live project: its password is public.
+2. **Email:** in Supabase → Authentication → Emails → SMTP Settings, connect an email service. Supabase's built-in email only reaches your own team.
+3. **Host:** in Render, choose New → Blueprint, pick this repository and fill in the values it asks for. `DATABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are secrets. `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_CONTACT_EMAIL` are built into the website, so rebuild after changing them.
+4. **Sign-in links:** in Supabase → Authentication → URL Configuration, set the Site URL to your address and add `https://your-address/login` and `https://your-address/reset-password` to Redirect URLs.
+5. **Admin:** sign up in the app, then in Supabase → Table Editor → profiles set `is_admin` to `true` on your row. Reports appear in the app under Settings → Review reports.
+6. **Rate limit:** `TRUST_PROXY` must match the number of proxies in front of the API (`1` on most hosts). To check, open `/api/health` from two different networks: the `RateLimit-Remaining` header should count down separately.
+
+Once a day the live API deletes old notifications (read ones after 90 days, all after a year) and uploaded files that nothing has used for two days. It skips the files if suspiciously many look unused. Set `CLEANUP=off` to turn it off, and do that before restoring an old database backup.
+
+Anywhere else: `npm ci --include=dev`, `npm run build:all`, then `NODE_ENV=production npm start`.
+
+---
+
 ## Supabase Dashboard — Manage Users & Data
 
 | Task | Location |
@@ -138,12 +157,7 @@ Open [http://localhost:5173](http://localhost:5173)
 
 All endpoints are prefixed with `/api`.
 
-### Auth
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| POST | `/auth/register` | — | Create account |
-| POST | `/auth/login` | — | Sign in, receive JWT |
-| GET | `/auth/me` | ✓ | Get own profile |
+Signing up, signing in and passwords are handled by Supabase Auth, straight from the browser. Requests to the API carry the Supabase access token.
 
 ### Films
 | Method | Path | Auth | Description |
@@ -176,6 +190,17 @@ All endpoints are prefixed with `/api`.
 |--------|------|------|-------------|
 | GET | `/discover/filmmakers` | — | Search filmmakers |
 
+### Safety
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| POST | `/reports` | ✓ | Report a film, note or person |
+| PUT / DELETE | `/users/:id/block` | ✓ | Block or unblock someone |
+| GET | `/users/me/blocks` | ✓ | People you blocked |
+| GET | `/admin/reports` | ✓ admin | Open reports |
+| POST | `/admin/resolve` | ✓ admin | Dismiss, remove or suspend |
+| GET | `/admin/suspended` | ✓ admin | Suspended accounts |
+| POST | `/admin/users/:id/restore` | ✓ admin | Lift a suspension |
+
 ### Notifications
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
@@ -203,8 +228,8 @@ CIMA/
 ├── server/                     # Express backend
 │   ├── db/
 │   │   ├── index.ts            # pg Pool + supabaseAdmin client
-│   │   ├── schema.sql          # All tables, triggers, RLS policies
-│   │   ├── migrate.ts          # Runs schema.sql against Supabase
+│   │   ├── migrations/         # Numbered database changes: tables, triggers, RLS
+│   │   ├── migrate.ts          # Applies the new ones to Supabase
 │   │   └── seed.ts             # Demo data seeder
 │   ├── middleware/
 │   │   ├── auth.ts             # JWT verification via supabaseAdmin.auth.getUser()

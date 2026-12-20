@@ -1,6 +1,6 @@
 -- ============================================================
--- KLAKET — PostgreSQL Schema (Supabase compatible). Safe to re-run.
--- Run in the Supabase SQL Editor, or via: npm run migrate
+-- KLAKET — the starting point (Supabase compatible). Safe to re-run.
+-- Applied by: npm run migrate. Don't edit it: add a new numbered file.
 -- ============================================================
 
 -- -----------------------------------------------
@@ -210,6 +210,53 @@ CREATE TABLE IF NOT EXISTS public.saved_films (
 );
 
 CREATE INDEX IF NOT EXISTS idx_saved_films_user ON public.saved_films(user_id, created_at DESC);
+
+-- -----------------------------------------------
+-- MODERATION  (admins, suspensions, blocks, reports)
+-- -----------------------------------------------
+-- To make someone an admin: Supabase → Table Editor → profiles → is_admin = true.
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_admin     BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS public.blocks (
+  blocker_id UUID        NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  blocked_id UUID        NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (blocker_id, blocked_id),
+  CHECK (blocker_id <> blocked_id)
+);
+CREATE INDEX IF NOT EXISTS idx_blocks_blocked ON public.blocks(blocked_id);
+
+-- target_id and film_id have no foreign key on purpose: the report is the
+-- record that stays after the film or note itself is removed.
+CREATE TABLE IF NOT EXISTS public.reports (
+  id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  reporter_id    UUID        REFERENCES public.profiles(id) ON DELETE SET NULL,
+  target_type    TEXT        NOT NULL CHECK (target_type IN ('film','note','user')),
+  target_id      UUID        NOT NULL,
+  target_user_id UUID        REFERENCES public.profiles(id) ON DELETE SET NULL,
+  film_id        UUID,
+  label          TEXT        NOT NULL,
+  reason         TEXT        NOT NULL CHECK (reason IN ('stolen','harassment','sexual','violence','spam','other')),
+  details        TEXT,
+  status         TEXT        NOT NULL DEFAULT 'open' CHECK (status IN ('open','dismissed','removed','suspended')),
+  resolved_by    UUID        REFERENCES public.profiles(id) ON DELETE SET NULL,
+  resolved_at    TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_reports_one_open ON public.reports(reporter_id, target_type, target_id) WHERE status = 'open';
+CREATE INDEX IF NOT EXISTS idx_reports_open_target     ON public.reports(target_type, target_id) WHERE status = 'open';
+CREATE INDEX IF NOT EXISTS idx_reports_reporter        ON public.reports(reporter_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_reports_target_user     ON public.reports(target_user_id);
+
+-- Reached only through the API: RLS on, no policies.
+ALTER TABLE public.blocks  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
+
+-- Older databases don't know the 'moderation' notification type yet.
+ALTER TABLE public.notifications DROP CONSTRAINT IF EXISTS notifications_type_check;
+ALTER TABLE public.notifications ADD  CONSTRAINT notifications_type_check
+  CHECK (type IN ('review','cima_request','cima_accepted','rating','follower','moderation'));
 
 -- -----------------------------------------------
 -- updated_at trigger helper

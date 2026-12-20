@@ -18,6 +18,10 @@ export interface User {
   cimaCount?: number
   reviewsCount?: number
   topGenre?: string
+  /** Only on your own profile. */
+  isAdmin?: boolean
+  /** Whether you blocked them, on other people's profiles. */
+  isBlocked?: boolean
   createdAt: string
 }
 
@@ -91,7 +95,7 @@ export interface CimaMember {
 export interface Notification {
   id: string
   userId: string
-  type: 'review' | 'cima_request' | 'cima_accepted' | 'rating' | 'follower'
+  type: 'review' | 'cima_request' | 'cima_accepted' | 'rating' | 'follower' | 'moderation'
   message: string
   fromUser?: User
   filmId?: string

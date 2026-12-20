@@ -36,10 +36,11 @@ export function useAuth() {
       try {
         const profile = (await usersApi.get(data.user.id)).data
         return { token: data.session.access_token, user: profile }
-      } catch {
-        // Password was right but the Klaket API is unreachable. Don't leave a
-        // half-signed-in Supabase session behind.
+      } catch (err) {
+        // Password was right but the Klaket API refused or is unreachable.
+        // Don't leave a half-signed-in Supabase session behind.
         await supabase.auth.signOut().catch(() => {})
+        if ((err as any)?.response?.data?.code === 'SUSPENDED') throw new Error('This account has been suspended')
         throw new Error('Signed in, but the Klaket server isn’t responding. Make sure the backend is running, then try again.')
       }
     },

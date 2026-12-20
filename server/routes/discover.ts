@@ -1,10 +1,12 @@
 import { Router, Response, NextFunction } from 'express'
 import { query } from '../db'
+import { optionalAuth, AuthRequest } from '../middleware/auth'
+import { notBlockedSql } from '../lib/moderation'
 
 const router = Router()
 
 // ---- GET /api/discover/filmmakers -------------------------------------------
-router.get('/filmmakers', async (req, res: Response, next: NextFunction) => {
+router.get('/filmmakers', optionalAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const q = (k: string) => (typeof req.query[k] === 'string' ? (req.query[k] as string).slice(0, 100) : '')
   const genre = q('genre')
   const city = q('city')
@@ -18,13 +20,17 @@ router.get('/filmmakers', async (req, res: Response, next: NextFunction) => {
       FROM   profiles p
       LEFT   JOIN films f         ON f.uploader_id = p.id
       LEFT   JOIN cima_members cm ON cm.owner_id   = p.id
-      WHERE  p.role = 'filmmaker'
+      WHERE  p.role = 'filmmaker' AND p.suspended_at IS NULL
     `
     const params: unknown[] = []
 
     // Escape LIKE wildcards so a search for "100%" doesn't match everything.
     const like = (v: string) => `%${v.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 
+    if (req.userId) {
+      params.push(req.userId)
+      sql += ` AND ${notBlockedSql(`$${params.length}`, 'p.id')}`
+    }
     if (city) {
       params.push(like(city))
       sql += ` AND p.city ILIKE $${params.length}`
