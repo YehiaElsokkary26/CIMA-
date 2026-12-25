@@ -26,7 +26,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         variant === 'outline' && 'bg-transparent text-foreground border-[1.5px] border-foreground hover:bg-foreground/5',
         variant === 'ghost' && 'bg-transparent text-muted-foreground hover:text-foreground',
         variant === 'destructive' && 'bg-transparent text-hot border-[1.5px] border-hot hover:bg-hot/10',
-        size === 'sm' && 'text-[12px] px-3.5 min-h-[44px]',
+        size === 'sm' && 'text-[13px] px-3.5 min-h-[44px]',
         size === 'md' && 'text-[14px] px-4 min-h-[48px]',
         size === 'lg' && 'text-[16px] px-5 min-h-[52px]',
         pulse && 'cta-pulse',

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Film } from '@/types'
+import { clipSource } from '@/lib/klaket'
 import ClipMedia from './ClipMedia'
 import { ClipActions, ClipInfo } from './ClipInfo'
 
@@ -56,7 +57,7 @@ export default function ClipFeed({ films, savedIds, startId, muted, onSound, onL
         <article key={film.id} aria-label={film.title} className="h-full snap-start snap-always flex flex-col">
           <div className="relative flex-1 min-h-0">
             <ClipMedia film={film} active={i === current} near={i === current + 1} muted={muted} controls onFail={() => setBroken((b) => [...b, film.id])} className="absolute inset-0" />
-            <ClipActions film={film} saved={savedIds.has(film.id)} hasSound={!!film.trailerUrl && !broken.includes(film.id)} muted={muted} onSound={onSound} className="absolute end-3 bottom-4 flex-col" />
+            <ClipActions film={film} saved={savedIds.has(film.id)} hasSound={!!clipSource(film) && !broken.includes(film.id)} muted={muted} onSound={onSound} className="absolute end-3 bottom-4 flex-col" />
           </div>
           <ClipInfo film={film} onLook={onLook} className="shrink-0 px-4 pt-3 pb-4" />
         </article>

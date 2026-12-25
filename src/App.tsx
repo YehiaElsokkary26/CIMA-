@@ -21,13 +21,13 @@ import FilmDetailPage from '@/pages/FilmDetailPage'
 import UploadPage from '@/pages/UploadPage'
 import ProfilePage from '@/pages/ProfilePage'
 import EditProfilePage from '@/pages/EditProfilePage'
-import CrewPage from '@/pages/CrewPage'
 import ExplorePage from '@/pages/ExplorePage'
 import NotificationsPage from '@/pages/NotificationsPage'
 import RevealPage from '@/pages/RevealPage'
 import SettingsPage from '@/pages/SettingsPage'
 import AdminPage from '@/pages/AdminPage'
 import LegalPage from '@/pages/LegalPage'
+import NotFoundPage from '@/pages/NotFoundPage'
 
 // ─── Route guards ────────────────────────────────────────────────────────────
 
@@ -173,7 +173,7 @@ export default function App() {
 
         <Route path="/" element={<Navigate to="/home" replace />} />
         {/* Old name for the crew screen */}
-        <Route path="/cima" element={<Navigate to="/crew" replace />} />
+        <Route path="/cima" element={<Navigate to="/profile/me?tab=crew" replace />} />
 
         {/* App */}
         <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
@@ -188,11 +188,11 @@ export default function App() {
           <Route path="/upload" element={<FilmmakerRoute><UploadPage /></FilmmakerRoute>} />
           <Route path="/profile/me/edit" element={<EditProfilePage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />
-          <Route path="/crew" element={<CrewPage />} />
+          <Route path="/crew" element={<Navigate to="/profile/me?tab=crew" replace />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/admin" element={<AdminPage />} />
-          <Route path="*" element={<Navigate to="/home" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </>

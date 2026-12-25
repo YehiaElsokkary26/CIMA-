@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react'
 import { useAutoplay } from '@/hooks/useMediaQuery'
 import type { Film } from '@/types'
+import { clipSource } from '@/lib/klaket'
 import ClipMedia from './ClipMedia'
 import { ClipActions, ClipInfo } from './ClipInfo'
 
@@ -37,7 +38,7 @@ export default function ClipWall({ films, onOpen }: { films: Film[]; onOpen: (id
           >
             <span className="relative block w-full aspect-video border-b-[1.5px] border-foreground">
               <ClipMedia film={film} active={playing === film.id} fit="fill" className="absolute inset-0" />
-              {film.trailerUrl && playing !== film.id && (
+              {clipSource(film) && playing !== film.id && (
                 <span className="absolute start-2 bottom-2 w-9 h-9 flex items-center justify-center bg-k-ink text-k-paper">
                   <Play size={16} aria-hidden="true" />
                 </span>
@@ -136,7 +137,7 @@ export function ClipViewer({ films, filmId, savedIds, muted, onSound, onLook, on
           <div className="flex-1 min-h-0 overflow-y-auto px-4">
             <ClipInfo film={film} onLook={onLook} />
           </div>
-          <ClipActions key={film.id} film={film} saved={savedIds.has(film.id)} hasSound={!!film.trailerUrl && !broken.includes(film.id)} muted={muted} onSound={onSound} className="p-4" />
+          <ClipActions key={film.id} film={film} saved={savedIds.has(film.id)} hasSound={!!clipSource(film) && !broken.includes(film.id)} muted={muted} onSound={onSound} className="p-4" />
         </div>
       </div>
     </div>

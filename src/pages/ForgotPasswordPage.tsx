@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
               {sending ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <span aria-hidden="true">→</span>}
             </button>
           </div>
-          <Link to="/login" state={{ email }} className="text-[13.5px] font-semibold underline underline-offset-4 self-start min-h-[36px] flex items-center">
+          <Link to="/login" state={{ email }} className="text-[13.5px] font-semibold underline underline-offset-4 self-start min-h-[44px] flex items-center">
             Back to sign in
           </Link>
         </form>

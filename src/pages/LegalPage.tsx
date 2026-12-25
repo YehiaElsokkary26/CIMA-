@@ -121,7 +121,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
         <div className="flex flex-col gap-1.5">
           <h1 className="k-display text-[34px]" style={{ fontStretch: '120%' }}>{d.title}</h1>
           <p className="text-[16px]">{d.intro}</p>
-          <p className="k-label text-[12px] text-muted-foreground">Updated {UPDATED}</p>
+          <p className="k-label text-[13px] text-muted-foreground">Updated {UPDATED}</p>
         </div>
         <Clap className="h-2.5 border-[1.5px] border-foreground" />
         {d.sections.map((s) => (
@@ -138,9 +138,9 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
 /** "Rules · Terms · Privacy", for the foot of a screen. */
 export function LegalLinks({ className = '' }: { className?: string }) {
   return (
-    <nav aria-label="Rules, terms and privacy" className={`flex justify-center gap-1 k-label text-[12px] ${className}`}>
+    <nav aria-label="Rules, terms and privacy" className={`flex justify-center gap-1 k-label text-[13px] ${className}`}>
       {ORDER.map((o) => (
-        <Link key={o.id} to={`/${o.id}`} className="min-h-[40px] px-2.5 flex items-center underline underline-offset-4">{o.label}</Link>
+        <Link key={o.id} to={`/${o.id}`} className="min-h-[44px] px-2.5 flex items-center underline underline-offset-4">{o.label}</Link>
       ))}
     </nav>
   )

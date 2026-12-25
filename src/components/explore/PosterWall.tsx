@@ -44,7 +44,7 @@ export default function PosterWall({ initialQuery = '' }: { initialQuery?: strin
               type="button"
               aria-pressed={sort === s}
               onClick={() => setSort(s)}
-              className={cn('k-label text-[12.5px] font-semibold px-2.5 min-h-[40px]', sort === s ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
+              className={cn('k-label text-[13px] font-semibold px-2.5 min-h-[44px]', sort === s ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
             >
               {s}
             </button>
@@ -55,7 +55,7 @@ export default function PosterWall({ initialQuery = '' }: { initialQuery?: strin
           <select
             value={look}
             onChange={(e) => setLook(e.target.value)}
-            className="border-[1.5px] border-foreground bg-field text-foreground px-2 min-h-[40px] text-[13px]"
+            className="border-[1.5px] border-foreground bg-field text-foreground px-2 min-h-[44px] text-[16px]"
           >
             <option value="">Any</option>
             {LOOKS.map((l) => <option key={l} value={l}>{l}</option>)}

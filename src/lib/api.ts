@@ -2,6 +2,7 @@ import axios from 'axios'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import type { ReportReason, ReportTarget } from './reportReasons'
+import type { FestivalEvent, FestivalEventDetail } from './events'
 import type { Film, PastWinner, User, Review, CimaRequest, CimaMember, SentCimaRequest, Notification } from '@/types'
 
 const api = axios.create({
@@ -141,6 +142,20 @@ export const moderationApi = {
   block: (userId: string) => api.put<{ blocked: boolean }>(`/users/${userId}/block`),
   unblock: (userId: string) => api.delete<{ blocked: boolean }>(`/users/${userId}/block`),
   blocked: () => api.get<{ id: string; name: string; avatarUrl?: string }[]>('/users/me/blocks'),
+}
+
+// ---- Festival events -------------------------------------------------------
+export interface NewEvent {
+  name: string; tagline?: string; startsAt: string; endsAt: string; categories: string[]; filmIds: string[]
+}
+
+export const eventsApi = {
+  list: () => api.get<FestivalEvent[]>('/events'),
+  get: (id: string) => api.get<FestivalEventDetail>(`/events/${id}`),
+  vote: (eventId: string, categoryId: string, filmId: string) =>
+    api.put<{ ok: true }>(`/events/${eventId}/categories/${categoryId}/vote`, { filmId }),
+  create: (data: NewEvent) => api.post<{ id: string }>('/admin/events', data),
+  remove: (id: string) => api.delete<{ ok: true }>(`/admin/events/${id}`),
 }
 
 // ---- Admin (404 for everyone else) --------------------------------------------

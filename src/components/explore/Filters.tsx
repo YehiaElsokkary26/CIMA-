@@ -10,7 +10,7 @@ export function SearchBox({ id, label, placeholder, value, onChange }: {
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="k-label text-[12px] text-muted-foreground">{label}</label>
+      <label htmlFor={id} className="k-label text-[13px] text-muted-foreground">{label}</label>
       <div className="flex items-center gap-2 border-[1.5px] border-foreground bg-field px-3 min-h-[48px]">
         <Search size={18} aria-hidden="true" />
         <input
@@ -19,7 +19,7 @@ export function SearchBox({ id, label, placeholder, value, onChange }: {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="flex-1 bg-transparent outline-none text-[15px] min-w-0 placeholder:text-muted-foreground"
+          className="flex-1 bg-transparent self-stretch outline-none text-[16px] min-w-0 placeholder:text-muted-foreground"
         />
       </div>
     </div>
@@ -42,7 +42,7 @@ export function Chips({ label, options, value, onChange }: {
           aria-pressed={value === o}
           onClick={() => onChange(o)}
           className={cn(
-            'shrink-0 k-label text-[13px] font-semibold px-3 min-h-[36px] border-[1.5px] border-foreground press',
+            'shrink-0 k-label text-[13px] font-semibold px-3 min-h-[44px] min-w-[44px] border-[1.5px] border-foreground press',
             value === o ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
           )}
         >

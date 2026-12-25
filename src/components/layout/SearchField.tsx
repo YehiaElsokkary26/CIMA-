@@ -34,7 +34,7 @@ const SearchField = forwardRef<HTMLInputElement, { className?: string; id?: stri
           value={query}
           onChange={(e) => change(e.target.value)}
           placeholder="Search films, scenes, filmmakers"
-          className="flex-1 min-w-0 bg-transparent outline-none text-[14px] placeholder:text-muted-foreground"
+          className="flex-1 min-w-0 self-stretch bg-transparent outline-none text-[16px] placeholder:text-muted-foreground"
         />
         {(query || onClose) && (
           <button
@@ -44,7 +44,7 @@ const SearchField = forwardRef<HTMLInputElement, { className?: string; id?: stri
               onClose?.()
             }}
             aria-label={onClose ? 'Close search' : 'Clear search'}
-            className="w-8 h-8 -me-1 flex items-center justify-center hover:text-hot shrink-0"
+            className="w-11 h-11 -me-1 flex items-center justify-center hover:text-hot shrink-0"
           >
             <X size={16} aria-hidden="true" />
           </button>

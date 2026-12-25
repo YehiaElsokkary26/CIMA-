@@ -8,6 +8,7 @@ import { Router, Response, NextFunction } from 'express'
 import { query, supabaseAdmin, transaction } from '../db'
 import { authMiddleware, AuthRequest } from '../middleware/auth'
 import { isAdmin } from '../middleware/role'
+import { adminEvents } from './events'
 import { validate, validUuid, reportSchema, resolveReportSchema } from '../lib/validators'
 import { AppError, notFound } from '../lib/errors'
 import { createNotification } from '../lib/notify'
@@ -61,6 +62,7 @@ reportsRouter.post('/', authMiddleware, validate(reportSchema), async (req: Auth
 // ---- /api/admin -------------------------------------------------------------
 export const adminRouter = Router()
 adminRouter.use(authMiddleware, isAdmin)
+adminRouter.use('/events', adminEvents)
 
 // GET /api/admin/reports: open reports, one entry per reported thing.
 adminRouter.get('/reports', async (_req: AuthRequest, res: Response, next: NextFunction) => {

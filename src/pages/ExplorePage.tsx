@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { AlertCircle, Clapperboard, Loader2, X } from 'lucide-react'
 import { useExploreClips, useFilm, useSavedFilms } from '@/hooks/useFilms'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { LOOKS } from '@/lib/looks'
+import { CLIP_SECONDS, LOOKS } from '@/lib/looks'
 import { cn } from '@/lib/utils'
 import type { Film } from '@/types'
 import { PageTitle } from '@/components/klaket/primitives'
@@ -127,7 +127,7 @@ function Clips({ setTab }: { setTab: (t: Tab) => void }) {
               type="button"
               onClick={() => setLook('')}
               aria-label={`Stop showing only ${look}`}
-              className="press self-start inline-flex items-center gap-2 min-h-[36px] px-2.5 bg-k-mustard text-k-ink font-bold text-[13px]"
+              className="press self-start inline-flex items-center gap-2 min-h-[44px] px-2.5 bg-k-mustard text-k-ink font-bold text-[13px]"
             >
               {look} <X size={15} aria-hidden="true" />
             </button>
@@ -158,7 +158,7 @@ function Clips({ setTab }: { setTab: (t: Tab) => void }) {
 
   return (
     <div className="max-w-6xl mx-auto px-4 pt-8 flex flex-col gap-4">
-      <PageTitle en="EXPLORE" ar="استكشف" sub="Half a minute from each film. Point at one to play it." />
+      <PageTitle en="EXPLORE" ar="استكشف" sub={`${CLIP_SECONDS} seconds from each film. Point at one to play it.`} />
       <Tabs tab="clips" setTab={setTab} />
       <Chips label="Filter by look" options={[EVERY_LOOK, ...LOOKS]} value={look || EVERY_LOOK} onChange={(l) => setLook(l === EVERY_LOOK ? '' : l)} />
       {problem ?? (waiting ? (

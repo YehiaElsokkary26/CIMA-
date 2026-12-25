@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, Bell, MessageSquare, ShieldAlert, Star, UserPlu
 import { useMarkAllRead, useMarkRead, useNotifications } from '@/hooks/useNotifications'
 import { useFeaturedFilm } from '@/hooks/useFilms'
 import { weekNumber } from '@/lib/klaket'
+import { previousWeekKey } from '@/lib/votingUtils'
 import { formatTimeAgo } from '@/lib/utils'
 import type { Notification } from '@/types'
 import { Clap } from '@/components/klaket/primitives'
@@ -14,8 +15,8 @@ import { NotificationSkeleton } from '@/components/ui/Skeleton'
 const KIND: Record<Notification['type'], { icon: React.ElementType; bg: string; fg: string; href: (n: Notification) => string }> = {
   review:        { icon: MessageSquare, bg: '#15120E', fg: '#F1B51C', href: (n) => (n.filmId ? `/film/${n.filmId}` : '/home') },
   rating:        { icon: Star,          bg: '#F1B51C', fg: '#15120E', href: (n) => (n.filmId ? `/film/${n.filmId}` : '/home') },
-  cima_request:  { icon: Users,         bg: '#C42320', fg: '#F1E8D3', href: () => '/crew' },
-  cima_accepted: { icon: Users,         bg: '#1A6A65', fg: '#F1E8D3', href: () => '/crew' },
+  cima_request:  { icon: Users,         bg: '#C42320', fg: '#F1E8D3', href: () => '/profile/me?tab=crew' },
+  cima_accepted: { icon: Users,         bg: '#1A6A65', fg: '#F1E8D3', href: () => '/profile/me?tab=crew' },
   moderation:    { icon: ShieldAlert,   bg: '#15120E', fg: '#F1E8D3', href: () => '/rules' },
   follower:      { icon: UserPlus,      bg: '#F7F0E0', fg: '#15120E', href: (n) => (n.fromUser ? `/profile/${n.fromUser.id}` : '/profile/me') },
 }
@@ -49,7 +50,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={() => markAll.mutate()}
               disabled={markAll.isPending}
-              className="k-label text-[12px] leading-tight font-semibold min-h-[44px] px-2.5 border-[1.5px] border-foreground hover:bg-foreground/5"
+              className="k-label text-[13px] leading-tight font-semibold min-h-[44px] px-2.5 border-[1.5px] border-foreground hover:bg-foreground/5"
             >
               Mark all read
             </button>
@@ -62,9 +63,9 @@ export default function NotificationsPage() {
             <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 p-2.5">
               <FilmStill film={winner} className="h-[84px] border-[1.5px] border-k-ink" />
               <div className="flex flex-col justify-center gap-0.5 min-w-0">
-                <span className="k-label text-[12px] text-k-mustard font-semibold">★ Week {weekNumber()} · Film of the week</span>
+                <span className="k-label text-[13px] font-semibold">★ Week {weekNumber(previousWeekKey())} · Film of the week</span>
                 <b className="text-[17px] leading-tight">The envelope is ready. Watch the reveal.</b>
-                <span className="k-label text-[12px]">Tap to open →</span>
+                <span className="k-label text-[13px]">Tap to open →</span>
               </div>
             </div>
           </Link>
@@ -95,7 +96,7 @@ export default function NotificationsPage() {
                       </span>
                       <span className="flex flex-col gap-0.5 min-w-0">
                         <span className={n.read ? 'text-[14.5px] text-muted-foreground' : 'text-[14.5px] font-semibold'}>{n.message}</span>
-                        <span className="k-label text-[11.5px] text-muted-foreground">{formatTimeAgo(n.createdAt)}</span>
+                        <span className="k-label text-[13px] text-muted-foreground">{formatTimeAgo(n.createdAt)}</span>
                       </span>
                       {!n.read ? <span className="w-2.5 h-2.5 rounded-full bg-hot mt-1.5" aria-label="Unread" /> : <span />}
                     </Link>

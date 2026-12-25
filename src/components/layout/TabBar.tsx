@@ -39,7 +39,7 @@ export default function TabBar() {
               )}
             >
               <Icon size={22} strokeWidth={2} aria-hidden="true" />
-              <span className="k-label text-[11.5px]">{link.label}</span>
+              <span className="k-label text-[13px]">{link.label}</span>
             </NavLink>
           )
         })}

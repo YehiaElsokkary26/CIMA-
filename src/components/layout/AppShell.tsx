@@ -27,7 +27,8 @@ export default function AppShell() {
       <Sidebar />
       <main className="flex-1 flex flex-col overflow-hidden relative min-w-0">
         {!ownHeader && <NavBar />}
-        <div ref={scrollRef} className="flex-1 scroll-container pb-24 lg:pb-10">
+        {/* The reveal is a dark screen all the way down, tab bar space included. */}
+        <div ref={scrollRef} className={`flex-1 scroll-container pb-24 lg:pb-10 ${pathname === '/reveal' ? 'bg-k-ink' : ''}`}>
           <Outlet />
         </div>
         <div className="lg:hidden">

@@ -14,6 +14,7 @@ import filmsRoutes         from './routes/films'
 import usersRoutes         from './routes/users'
 import cimaRoutes          from './routes/cima'
 import discoverRoutes      from './routes/discover'
+import eventsRoutes        from './routes/events'
 import notificationsRoutes from './routes/notifications'
 import { adminRouter, reportsRouter } from './routes/moderation'
 
@@ -77,6 +78,7 @@ export function createApp({ webDir }: { webDir?: string } = {}) {
   app.use('/api/users',         usersRoutes)
   app.use('/api/cima',          cimaRoutes)
   app.use('/api/discover',      discoverRoutes)
+  app.use('/api/events',        eventsRoutes)
   app.use('/api/notifications', notificationsRoutes)
   app.use('/api/reports',       reportsRouter)
   app.use('/api/admin',         adminRouter)

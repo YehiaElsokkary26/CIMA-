@@ -87,6 +87,8 @@ export interface ListFilmsOptions {
   thisWeek?: boolean
   /** Only films tagged with this look (see looks.ts). */
   look?: string
+  /** Only films entered in this festival event. */
+  eventId?: string
   /** Only films that have a trailer. */
   hasTrailer?: boolean
   /** For sort 'mix': the same seed gives the same order, so pages line up. */
@@ -111,6 +113,7 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   if (opts.thisWeek) where.push(`(f.created_at AT TIME ZONE 'UTC')::date >= ${VOTE_WEEK_SQL}`)
   if (opts.look) where.push(`${add(opts.look)} = ANY(f.look_tags)`)
   if (opts.hasTrailer) where.push('f.trailer_url IS NOT NULL')
+  if (opts.eventId) where.push(`EXISTS (SELECT 1 FROM event_films ef WHERE ef.film_id = f.id AND ef.event_id = ${add(opts.eventId)})`)
   if (opts.q) {
     // Escape LIKE wildcards so "100%" is searched literally.
     const like = add(`%${opts.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)

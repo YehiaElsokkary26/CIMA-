@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, Inbox, Send, UserMinus, Users } from 'lucide-react'
+import { AlertCircle, Send, UserMinus, Users } from 'lucide-react'
 import { useAcceptCimaRequest, useCancelCimaRequest, useCima, useDeclineCimaRequest, useRemoveCrewMember } from '@/hooks/useCima'
 import { formatTimeAgo } from '@/lib/utils'
 import { toast } from '@/store/toastStore'
 import type { CimaMember, CimaRequest } from '@/types'
-import { Band, PageTitle } from '@/components/klaket/primitives'
+import { SectionHeader } from '@/components/klaket/primitives'
 import Avatar from '@/components/ui/Avatar'
 import Button from '@/components/ui/Button'
 import EmptyState from '@/components/ui/EmptyState'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { CallSheetSkeleton } from '@/components/ui/Skeleton'
 
-export default function CrewPage() {
+/** Your crew, the call sheets waiting for an answer, and the ones you sent. */
+export default function CrewPanel() {
   const { data, isPending: isLoading, isError, refetch } = useCima()
   const accept = useAcceptCimaRequest()
   const decline = useDeclineCimaRequest()
@@ -43,11 +44,7 @@ export default function CrewPage() {
   }
 
   return (
-    <div className="min-h-full">
-      <div className="max-w-4xl mx-auto px-4 pt-2 pb-4">
-        <PageTitle en="CREW" ar="الطاقم" sub="People you make films with, and call sheets waiting for your answer." />
-      </div>
-
+    <div className="flex flex-col gap-6">
       {isError ? (
         <EmptyState
           icon={AlertCircle}
@@ -57,8 +54,8 @@ export default function CrewPage() {
         />
       ) : (
         <>
-          <section aria-label="Your crew" className="max-w-4xl mx-auto px-4 pb-4 flex flex-col gap-2">
-            <span className="k-label text-[12.5px] font-semibold">Your crew · {members.length}</span>
+          <section aria-label="Your crew" className="order-2 flex flex-col gap-3">
+            <SectionHeader title="YOUR CREW" meta={`${members.length}`} />
             {isLoading ? (
               <div className="skeleton h-[96px]" aria-hidden="true" />
             ) : members.length === 0 ? (
@@ -70,7 +67,7 @@ export default function CrewPage() {
                 className="py-6"
               />
             ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                 {members.map((m) => (
                   <div key={m.id} className="relative min-w-0">
                     <Link
@@ -78,8 +75,8 @@ export default function CrewPage() {
                       className="press border-[1.5px] border-foreground bg-card p-2 flex flex-col gap-1.5 min-w-0 h-full hover:-translate-y-px transition-transform"
                     >
                       <Avatar name={m.user.name} src={m.user.avatarUrl} size="md" />
-                      <b className="text-[12.5px] leading-tight truncate pe-6">{m.user.name}</b>
-                      <span className="k-label text-[11px] text-muted-foreground truncate">
+                      <b className="text-[14px] leading-tight line-clamp-2 break-words">{m.user.name}</b>
+                      <span className="k-label text-[13px] text-muted-foreground truncate">
                         {m.user.crewRoles?.join(' · ') || m.user.school || 'Crew'}
                       </span>
                     </Link>
@@ -87,7 +84,7 @@ export default function CrewPage() {
                       type="button"
                       onClick={() => setRemoving(m)}
                       aria-label={`Remove ${m.user.name} from your crew`}
-                      className="absolute top-1 end-1 w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-hot hover:bg-hot/10 press"
+                      className="absolute top-1 end-1 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-hot hover:bg-hot/10 press"
                     >
                       <UserMinus size={14} aria-hidden="true" />
                     </button>
@@ -97,15 +94,13 @@ export default function CrewPage() {
             )}
           </section>
 
-          <Band left={`Call sheets · ${pending} waiting`} right="Newest first" />
-
-          <section aria-label="Call sheets" className="max-w-4xl mx-auto px-4 py-4 grid gap-3.5 sm:grid-cols-2">
+          <section aria-label="Call sheets" className="order-1 flex flex-col gap-3">
+            <SectionHeader title="REQUESTS" meta={`${pending} waiting`} />
+            <div className="grid gap-3.5 sm:grid-cols-2">
             {isLoading ? (
               Array.from({ length: 2 }).map((_, i) => <CallSheetSkeleton key={i} />)
             ) : requests.length === 0 ? (
-              <div className="sm:col-span-2">
-                <EmptyState icon={Inbox} title="No call sheets" subtitle="When someone asks you to join a shoot, it shows up here." />
-              </div>
+              <p className="sm:col-span-2 text-[14px] text-muted-foreground">No requests. When someone asks you to join a shoot, it shows up here.</p>
             ) : (
               requests.map((req, i) => {
                 const a = answers[req.id]
@@ -114,14 +109,14 @@ export default function CrewPage() {
                   <article key={req.id} className="border-[1.5px] border-foreground bg-field flex flex-col">
                     <div className="flex items-center justify-between px-2.5 py-2 bg-solid text-solid-foreground">
                       <span className="font-black text-[14px]" style={{ fontStretch: '120%' }}>CALL SHEET</span>
-                      <span className="k-label text-[12px]">
+                      <span className="k-label text-[13px]">
                         No. {String(requests.length - i).padStart(3, '0')} · {formatTimeAgo(req.createdAt)}
                       </span>
                     </div>
                     <div className="flex items-start gap-3 p-2.5 border-b-[1.5px] border-foreground">
                       <Avatar name={from?.name ?? '?'} src={from?.avatarUrl} size="md" />
                       <div className="min-w-0">
-                        <Link to={`/profile/${req.fromUserId}`} className="font-bold text-[16px] leading-tight hover:text-hot">
+                        <Link to={`/profile/${req.fromUserId}`} className="font-bold text-[16px] leading-tight hover:text-hot relative after:absolute after:content-[''] after:inset-x-0 after:-inset-y-3.5">
                           {from?.name ?? 'Unknown filmmaker'}
                         </Link>
                         <p className="text-[13px] text-muted-foreground">wants you on their crew</p>
@@ -161,12 +156,13 @@ export default function CrewPage() {
                 )
               })
             )}
+            </div>
           </section>
 
           {sent.length > 0 && (
             <>
-              <Band left={`Sent · ${sent.length} waiting`} right="Their answer pending" />
-              <section aria-label="Call sheets you sent" className="max-w-4xl mx-auto px-4 py-4">
+              <section aria-label="Call sheets you sent" className="order-3 flex flex-col gap-1">
+                <SectionHeader title="SENT" meta={`${sent.length} waiting`} />
                 <ul className="flex flex-col">
                   {sent.map((r) => (
                     <li key={r.id} className="flex items-center gap-3 py-2.5 border-b border-rule">
@@ -175,7 +171,7 @@ export default function CrewPage() {
                         <Link to={`/profile/${r.toUserId}`} className="font-bold text-[14px] truncate hover:text-hot">
                           {r.to?.name ?? 'Unknown filmmaker'}
                         </Link>
-                        <span className="k-label text-[11.5px] text-muted-foreground flex items-center gap-1">
+                        <span className="k-label text-[13px] text-muted-foreground flex items-center gap-1">
                           <Send size={10} aria-hidden="true" /> Sent {formatTimeAgo(r.createdAt)}
                         </span>
                       </span>
@@ -188,7 +184,7 @@ export default function CrewPage() {
                             onError: () => toast.error('Couldn’t withdraw it. Try again.'),
                           })
                         }
-                        className="press shrink-0 min-h-[40px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                        className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
                       >
                         {cancel.isPending && cancel.variables === r.id ? 'Withdrawing…' : 'Withdraw'}
                       </button>

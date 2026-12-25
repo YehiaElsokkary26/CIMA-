@@ -65,7 +65,7 @@ export default function ReportDialog({ target, targetId, name, onClose }: {
           <p className="text-[14px] text-muted-foreground line-clamp-2">“{name}”</p>
           {report.isError && <FormError message={reportErrorMessage(report.error)} />}
           <fieldset className="flex flex-col">
-            <legend className="k-label text-[12.5px] font-semibold mb-2">What’s wrong?</legend>
+            <legend className="k-label text-[13px] font-semibold mb-2">What’s wrong?</legend>
             {REPORT_REASONS.map((r, i) => (
               <label
                 key={r.id}
@@ -81,10 +81,10 @@ export default function ReportDialog({ target, targetId, name, onClose }: {
             ))}
           </fieldset>
           <label className="flex flex-col gap-1.5">
-            <span className="k-label text-[12.5px] font-semibold">Anything we should know? (optional)</span>
+            <span className="k-label text-[13px] font-semibold">Anything we should know? (optional)</span>
             <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={1000} className="input-k py-3 resize-none leading-relaxed" />
           </label>
-          <p className="text-[12.5px] text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             Only Klaket’s admins see this. See the{' '}
             <Link to="/rules" className="font-semibold text-foreground underline underline-offset-2">community rules</Link>.
           </p>

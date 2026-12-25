@@ -88,18 +88,18 @@ export default function LoginPage() {
               type="button"
               onClick={resend}
               disabled={resendConfirmation.isPending || !email}
-              className="press min-h-[44px] px-3 border-[1.5px] border-foreground font-extrabold text-[12px] hover:bg-foreground/5 disabled:opacity-60"
+              className="press min-h-[44px] px-3 border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 disabled:opacity-60"
             >
               {resendConfirmation.isPending ? 'SENDING…' : 'RESEND CONFIRMATION EMAIL'}
             </button>
-            {resent && <span className="k-label text-[12.5px] font-semibold" role="status">✓ Sent</span>}
+            {resent && <span className="k-label text-[13px] font-semibold" role="status">✓ Sent</span>}
           </div>
         )}
         {resent && <LocalInbox />}
         <GoogleButton onError={setError} />
         <Input label="Email" type="email" autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Password" type="password" autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        <Link to="/forgot-password" state={{ email }} className="-mt-1.5 self-end text-[13px] font-semibold underline underline-offset-4 min-h-[36px] flex items-center">
+        <Link to="/forgot-password" state={{ email }} className="-mt-1.5 self-end text-[13px] font-semibold underline underline-offset-4 min-h-[44px] flex items-center">
           Forgot password?
         </Link>
 
@@ -121,7 +121,7 @@ export default function LoginPage() {
             Create an account
           </Link>
         </p>
-        {googleOn && <p className="text-[12.5px] text-muted-foreground">
+        {googleOn && <p className="text-[13px] text-muted-foreground">
           If you’re new, continuing with Google creates your account. You confirm you’re 13 or older and agree to the{' '}
           <Link to="/terms" className="font-semibold text-foreground underline underline-offset-2">terms</Link>,{' '}
           <Link to="/rules" className="font-semibold text-foreground underline underline-offset-2">community rules</Link> and{' '}

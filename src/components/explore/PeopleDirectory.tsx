@@ -90,7 +90,7 @@ export default function PeopleDirectory() {
         <div className="flex flex-col gap-6">
           {openToCrew.length > 0 && !q && scene === 'All' && (
             <section aria-label="Open to crew" className="flex flex-col gap-2">
-              <span className="k-label text-[12.5px] font-semibold">Open to crew right now · {openToCrew.length}</span>
+              <span className="k-label text-[13px] font-semibold">Open to crew right now · {openToCrew.length}</span>
               <div className="scroll-x flex gap-2 -mx-4 px-4 pb-1">
                 {openToCrew.map((p) => (
                   <Link
@@ -100,7 +100,7 @@ export default function PeopleDirectory() {
                   >
                     <Avatar name={p.name} src={p.avatarUrl} size="md" className="border-k-paper" />
                     <b className="text-[13.5px] leading-tight truncate">{p.name}</b>
-                    <span className="k-label text-[11px] truncate">{p.crewRoles?.join(' · ') || p.topGenre || 'Filmmaker'}</span>
+                    <span className="k-label text-[13px] truncate">{p.crewRoles?.join(' · ') || p.topGenre || 'Filmmaker'}</span>
                   </Link>
                 ))}
               </div>
@@ -116,7 +116,7 @@ export default function PeopleDirectory() {
                   </Link>
                   <div className="min-w-0 flex-1 flex flex-col gap-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <Link to={`/profile/${p.id}`} className="font-bold text-[16px] hover:text-hot">{p.name}</Link>
+                      <Link to={`/profile/${p.id}`} className="font-bold text-[16px] hover:text-hot relative after:absolute after:content-[''] after:inset-x-0 after:-inset-y-3.5">{p.name}</Link>
                       {(p.lookingForCollaborators || p.openToCollab) && <Badge variant="crew">Open to crew</Badge>}
                     </div>
                     {p.bio && <p className="text-[13.5px] text-muted-foreground line-clamp-2">{p.bio}</p>}

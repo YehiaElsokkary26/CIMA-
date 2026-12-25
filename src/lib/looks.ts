@@ -8,5 +8,5 @@ export const LOOKS = [
 ] as const
 export const MAX_LOOKS = 5
 export const MAX_SHOT_NOTE = 140
-/** Explore plays this many seconds of a trailer, then loops. */
-export const CLIP_SECONDS = 30
+/** Explore plays this many seconds of a film’s trailer, then loops. */
+export const CLIP_SECONDS = 15

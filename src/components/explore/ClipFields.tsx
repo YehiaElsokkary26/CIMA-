@@ -23,7 +23,7 @@ export function TrailerField({ src, clipStart, onClipStart, onPick, onRemove, di
     <label
       htmlFor={id}
       className={cn(
-        'press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot',
+        'press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot',
         disabled && 'opacity-60 pointer-events-none',
       )}
     >
@@ -53,7 +53,7 @@ export function TrailerField({ src, clipStart, onClipStart, onPick, onRemove, di
       <div className="flex gap-2">
         {picker}
         {src && (
-          <button type="button" onClick={onRemove} disabled={disabled} className="press inline-flex items-center gap-2 min-h-[44px] px-3 k-label text-[12.5px] font-semibold hover:text-hot disabled:opacity-60">
+          <button type="button" onClick={onRemove} disabled={disabled} className="press inline-flex items-center gap-2 min-h-[44px] px-3 k-label text-[13px] font-semibold hover:text-hot disabled:opacity-60">
             <Trash2 size={15} aria-hidden="true" /> Remove
           </button>
         )}
@@ -149,7 +149,7 @@ export function LookFields({ looks, onLooks, shotNote, onShotNote }: {
                 disabled={!on && full}
                 onClick={() => onLooks(on ? looks.filter((x) => x !== l) : [...looks, l])}
                 className={cn(
-                  'press min-h-[36px] px-2.5 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold disabled:opacity-40',
+                  'press min-h-[44px] px-2.5 border-[1.5px] border-foreground k-label text-[13px] font-semibold disabled:opacity-40',
                   on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                 )}
               >
@@ -170,7 +170,7 @@ export function LookFields({ looks, onLooks, shotNote, onShotNote }: {
           placeholder="e.g. One desk lamp, a 35mm lens and a borrowed tripod."
           className="input-k py-3 resize-none leading-relaxed"
         />
-        <span className="k-label text-[11.5px] text-muted-foreground self-end">{shotNote.length}/{MAX_SHOT_NOTE}</span>
+        <span className="k-label text-[13px] text-muted-foreground self-end">{shotNote.length}/{MAX_SHOT_NOTE}</span>
       </div>
     </>
   )

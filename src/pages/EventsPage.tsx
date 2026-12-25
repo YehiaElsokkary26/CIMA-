@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertCircle, Film as FilmIcon } from 'lucide-react'
 import { useFeaturedFilm, useFilms, useMyVoteThisWeek, usePastWinners, useVoteFilm } from '@/hooks/useFilms'
-import { getCurrentWeekKey, getMsUntilNextWeek, getWeekCountdown } from '@/lib/votingUtils'
+import { getCurrentWeekKey, getMsUntilNextWeek, getWeekCountdown, previousWeekKey } from '@/lib/votingUtils'
 import { timecode, weekNumber } from '@/lib/klaket'
 import { cn, plural } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
@@ -11,13 +11,15 @@ import type { Film } from '@/types'
 import { FilmStill } from '@/components/klaket/FilmCards'
 import { Clap, SectionHeader, VoteCircle } from '@/components/klaket/primitives'
 import EmptyState from '@/components/ui/EmptyState'
+import Festival from '@/components/events/Festival'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
-/** What's on: this week's vote, then the winners so far. */
+/** What's on: the festival, this week's vote, then the winners so far. */
 export default function EventsPage() {
   return (
     <div className="min-h-full">
+      <Festival />
       <WeeklyVote />
       <Winners />
     </div>
@@ -82,7 +84,7 @@ function WeeklyVote() {
           >
             <div className="absolute inset-2 rounded-full bg-k-ink border border-k-paper flex flex-col items-center justify-center">
               <span className="k-display text-[24px] leading-none">{count}</span>
-              <span className="k-label text-[11px]">{unit ?? 'left'}</span>
+              <span className="k-label text-[13px]">{unit ?? 'left'}</span>
             </div>
             <div className="absolute left-1/2 inset-y-0 w-px bg-k-paper/50" aria-hidden="true" />
             <div className="absolute top-1/2 inset-x-0 h-px bg-k-paper/50" aria-hidden="true" />
@@ -130,14 +132,16 @@ function WeeklyVote() {
                     aria-label={own ? `${f.title}: your film, you can't vote for it` : `Vote for ${f.title} by ${f.uploader?.name ?? 'unknown'}`}
                     className={cn('relative flex flex-col gap-1 text-start disabled:cursor-default focus-visible:outline-k-mustard', own && !locked && 'opacity-60')}
                   >
-                    <FilmStill film={f} className="h-[112px] sm:h-[140px]" />
-                    <span className="flex justify-between k-label text-[11.5px]">
+                    <span className="relative block">
+                      <FilmStill film={f} className="h-[112px] sm:h-[140px]" />
+                      {selected && <VoteCircle className="-left-2 -top-2 w-[calc(100%+16px)] h-[calc(100%+16px)]" />}
+                    </span>
+                    <span className="flex justify-between k-label text-[13px]">
                       <span className="text-[#E9842B]">▸ {String(i + 1).padStart(2, '0')}A</span>
                       <span className="text-k-sand">{f.runtime ? timecode(f.runtime * 60).slice(3, 8) : ''}</span>
                     </span>
                     <span className="font-extrabold text-[14px] leading-tight line-clamp-2">{f.title}</span>
-                    <span className="text-[11.5px] text-k-sand truncate">{own ? 'Your film' : f.uploader?.name ?? 'Unknown'}</span>
-                    {selected && <VoteCircle className="-left-2.5 -top-2.5 w-[calc(100%+20px)] h-[calc(100%+20px)]" />}
+                    <span className="text-[13px] text-k-sand truncate">{own ? 'Your film' : f.uploader?.name ?? 'Unknown'}</span>
                   </button>
                 )
               })}
@@ -183,7 +187,7 @@ function Winners() {
   return (
     <div className="max-w-5xl mx-auto px-4 pt-8 grid gap-10 lg:grid-cols-2 lg:items-start">
       <section aria-label="Latest winner" className="flex flex-col gap-3">
-        <SectionHeader title="LATEST WINNER" meta={latest ? `Week ${weekNumber()}` : undefined} />
+        <SectionHeader title="LATEST WINNER" meta={latest ? `Week ${weekNumber(previousWeekKey())} vote` : undefined} />
         {loadingLatest ? (
           <div className="skeleton h-[220px]" aria-hidden="true" />
         ) : latest ? (
@@ -221,9 +225,9 @@ function Winners() {
                   <FilmStill film={film} className="h-[52px] border-[1.5px] border-foreground" />
                   <span className="min-w-0">
                     <b className="block text-[15px] truncate group-hover:text-hot">{film.title}</b>
-                    <span className="block text-[12.5px] text-muted-foreground truncate">{film.uploader?.name ?? 'Unknown'} · {plural(winningVotes, 'vote')}</span>
+                    <span className="block text-[13px] text-muted-foreground truncate">{film.uploader?.name ?? 'Unknown'} · {plural(winningVotes, 'vote')}</span>
                   </span>
-                  <span className="k-label text-[12.5px] text-end">Week {weekNumber(weekKey)}<span className="block text-muted-foreground">{weekKey.slice(0, 4)}</span></span>
+                  <span className="k-label text-[13px] text-end">Week {weekNumber(previousWeekKey(weekKey))}<span className="block text-muted-foreground">{previousWeekKey(weekKey).slice(0, 4)}</span></span>
                 </Link>
               </li>
             ))}
