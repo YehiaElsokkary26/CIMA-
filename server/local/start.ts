@@ -39,6 +39,10 @@ const env: NodeJS.ProcessEnv = {
   PORT: String(PORTS.api),
   VITE_SUPABASE_URL: SUPABASE_URL,
   VITE_SUPABASE_ANON_KEY: 'local-anon-key',
+  // Real Google can't sign in to the local copy; its pretend Google is used instead.
+  VITE_GOOGLE_CLIENT_ID: '',
+  // Emails aren't sent locally; the app links to this page instead.
+  VITE_LOCAL_INBOX: `${SUPABASE_URL}/inbox`,
 }
 process.env.SUPABASE_SERVICE_ROLE_KEY = env.SUPABASE_SERVICE_ROLE_KEY
 

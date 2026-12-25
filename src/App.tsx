@@ -1,10 +1,11 @@
-import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import { useUIStore } from '@/store/uiStore'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import { supabase } from '@/lib/supabase'
 import { usersApi } from '@/lib/api'
+import { useAuthReturn } from '@/lib/authReturn'
 import { arrivedSignedIn, rememberReturnPath, returnPath } from '@/lib/returnPath'
 import ToastContainer from '@/components/ui/Toast'
 import AppShell from '@/components/layout/AppShell'
@@ -15,13 +16,13 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import OnboardingPage from '@/pages/OnboardingPage'
 import HomePage from '@/pages/HomePage'
-import VotePage from '@/pages/VotePage'
+import EventsPage from '@/pages/EventsPage'
 import FilmDetailPage from '@/pages/FilmDetailPage'
 import UploadPage from '@/pages/UploadPage'
 import ProfilePage from '@/pages/ProfilePage'
 import EditProfilePage from '@/pages/EditProfilePage'
 import CrewPage from '@/pages/CrewPage'
-import DiscoverPage from '@/pages/DiscoverPage'
+import ExplorePage from '@/pages/ExplorePage'
 import NotificationsPage from '@/pages/NotificationsPage'
 import RevealPage from '@/pages/RevealPage'
 import SettingsPage from '@/pages/SettingsPage'
@@ -35,6 +36,15 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   if (isLoggedIn) return <Navigate to={returnPath()} replace />
   return <>{children}</>
+}
+
+/** /discover became Explore: keep the tab and search it was opened with. */
+function OldDiscover() {
+  const [params] = useSearchParams()
+  const next = new URLSearchParams({ tab: params.get('tab') === 'people' ? 'people' : 'posters' })
+  const q = params.get('q')
+  if (q) next.set('q', q)
+  return <Navigate to={`/explore?${next}`} replace />
 }
 
 function OnboardingRoute({ children }: { children: React.ReactNode }) {
@@ -86,10 +96,23 @@ export default function App() {
 
   // Supabase session restoration + auth state sync
   useEffect(() => {
+    // Back from Google or a confirmation email: if the last step fails, say so
+    // on the sign-in page and don't leave a half-finished sign-in behind.
+    const finishReturn = async (err?: any) => {
+      const { pending, finish } = useAuthReturn.getState()
+      if (!pending) return
+      if (!err) return finish()
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      finish(err.response?.data?.code === 'SUSPENDED'
+        ? 'This account has been suspended for breaking the community rules.'
+        : 'We couldn’t finish signing you in because Klaket isn’t responding. Try again in a minute.')
+    }
+
     supabase.auth.getSession().then(async ({ data: { session }, error }) => {
       // The saved login is gone or no longer valid: show the app signed out, or
       // everything they try would fail. If Supabase just can't be reached, the
       // login may still be good, so leave it.
+      if (!session) finishReturn(new Error('no session'))
       if (!session && error?.name !== 'AuthRetryableFetchError') {
         if (useAuthStore.getState().isLoggedIn) {
           logout()
@@ -101,7 +124,8 @@ export default function App() {
         try {
           const profile = (await usersApi.get(session.user.id)).data
           setAuth(session.access_token, profile)
-        } catch { /* profile row may not exist yet right after signup */ }
+          finishReturn()
+        } catch (err) { finishReturn(err) }
       }
     })
 
@@ -117,7 +141,8 @@ export default function App() {
           try {
             const profile = (await usersApi.get(session.user.id)).data
             setAuth(session.access_token, profile)
-          } catch { /* profile row may not exist yet right after signup */ }
+            finishReturn()
+          } catch (err) { finishReturn(err) }
         }, 0)
       }
     })
@@ -153,14 +178,17 @@ export default function App() {
         {/* App */}
         <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
           <Route path="/home" element={<HomePage />} />
-          <Route path="/vote" element={<VotePage />} />
+          <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/events" element={<EventsPage />} />
+          {/* Addresses from before Home, Explore and Events */}
+          <Route path="/vote" element={<Navigate to="/events" replace />} />
+          <Route path="/discover" element={<OldDiscover />} />
           <Route path="/reveal" element={<RevealPage />} />
           <Route path="/film/:id" element={<FilmDetailPage />} />
           <Route path="/upload" element={<FilmmakerRoute><UploadPage /></FilmmakerRoute>} />
           <Route path="/profile/me/edit" element={<EditProfilePage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />
           <Route path="/crew" element={<CrewPage />} />
-          <Route path="/discover" element={<DiscoverPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/admin" element={<AdminPage />} />

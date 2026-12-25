@@ -36,6 +36,7 @@
     --input: 42 68% 95%;
     --ring: 1 72% 45%;
     --radius: 0px;
+    --tabbar: 64px;                    /* phone tab bar, without the safe area */
 
     --hot: 1 72% 45%;                  /* red as text on the ground */
     --rule: 42 29% 74%;                /* #CFC3A8 hairlines */
@@ -130,9 +131,8 @@
     letter-spacing: -0.01em;
   }
   .k-label {
-    font-family: 'IBM Plex Mono', ui-monospace, monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-family: Archivo, 'IBM Plex Sans Arabic', Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
   }
   .k-poster {
     font-family: Lalezar, 'IBM Plex Sans Arabic', sans-serif;
@@ -166,20 +166,24 @@
 
   /* ─── Slate cells ──────────────────────────────────────────────────── */
   .slate-cell {
-    font-family: 'IBM Plex Mono', ui-monospace, monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-size: 9px;
+    font-family: Archivo, 'IBM Plex Sans Arabic', Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
     line-height: 1.4;
     padding: 5px 8px;
   }
   .slate-cell b {
     display: block;
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* Phones: the narrow cut of Archivo keeps "Documentary" on one line */
+  @media (max-width: 639px) {
+    .slate-cell { padding: 5px 7px; }
+    .slate-cell b { font-size: 12px; font-stretch: 74%; }
   }
 
   /* ─── Inputs ───────────────────────────────────────────────────────── */
@@ -237,6 +241,15 @@
 }
 
 /* Slow push-in on hover for posters without a video preview */
+/* Explore: a film with no trailer drifts slowly instead of sitting still */
+.poster-drift { animation: poster-drift 14s ease-in-out infinite alternate; }
+@keyframes poster-drift {
+  from { transform: scale(1); }
+  to   { transform: scale(1.14) translateY(-2%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster-drift { animation: none; }
+}
 @keyframes ken-burns {
   from { transform: scale(1); }
   to   { transform: scale(1.06); }

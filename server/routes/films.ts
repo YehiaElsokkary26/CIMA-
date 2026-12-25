@@ -3,17 +3,29 @@ import { query, transaction } from '../db'
 import { authMiddleware, optionalAuth, AuthRequest } from '../middleware/auth'
 import { isFilmmaker } from '../middleware/role'
 import { validate, validUuid, rateFilmSchema, addReviewSchema, createFilmSchema, updateFilmSchema, updateReviewSchema } from '../lib/validators'
-import { isOwnFile, removeOwnedFiles } from '../lib/storage'
+import { isOwnFile, isUploaded, removeOwnedFiles } from '../lib/storage'
 import { notFound, AppError } from '../lib/errors'
 import { perPerson } from '../lib/limits'
 import { createNotification } from '../lib/notify'
-import { assertNotBlocked, notBlockedSql } from '../lib/moderation'
-import { VOTE_WEEK_SQL, getFilm, getOrPickFilmOfTheWeek, listFilms, type FilmSort } from '../lib/films'
+import { filmOpenSql, notBlockedSql } from '../lib/moderation'
+import { VOTE_WEEK_SQL, getFilm, getOrPickFilmOfTheWeek, listFilms, listPastWinners, type FilmSort } from '../lib/films'
 
 const router = Router()
 
 const filmLimit = perPerson(20, 60, 'You’ve released a lot of films in the last hour. Take a break and try again later.')
 const noteLimit = perPerson(30, 10, 'That’s a lot of notes at once. Try again in a few minutes.')
+
+/** Voting waits this long after sign-up, so new accounts can't be made just to swing a vote. */
+const VOTE_AFTER_HOURS = 24
+
+/** Confirmed email, and not brand new. Doesn't rely on Supabase's own "Confirm email" setting. */
+function assertCanVote(req: AuthRequest) {
+  if (!req.emailConfirmed) throw new AppError('Confirm your email address before you vote', 403, 'EMAIL_NOT_CONFIRMED')
+  const ageMs = Date.now() - new Date(req.accountCreatedAt ?? NaN).getTime()
+  if (!(ageMs >= VOTE_AFTER_HOURS * 60 * 60 * 1000)) {
+    throw new AppError(`New accounts can vote ${VOTE_AFTER_HOURS} hours after signing up`, 403, 'ACCOUNT_TOO_NEW')
+  }
+}
 
 // Stars are one per person per film. is_new is true only the first time.
 const SAVE_RATING = `
@@ -26,11 +38,11 @@ const SAVE_RATING = `
 
 // ---- GET /api/films/featured/week  (before /:id) ----------------------------
 // Film of the week = last week's most-voted film. 404 until there is one.
-router.get('/featured/week', async (_req, res: Response, next: NextFunction) => {
+router.get('/featured/week', optionalAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const filmId = await getOrPickFilmOfTheWeek()
     if (!filmId) throw new AppError('No film of the week yet', 404, 'NO_WINNER')
-    const film = await getFilm(filmId)
+    const film = await getFilm(filmId, { viewerId: req.userId })
     if (!film) throw new AppError('No film of the week yet', 404, 'NO_WINNER')
     // `votes` counts this week; the win was decided by last week's votes,
     // so report those, plus the next two films from the same ballot.
@@ -38,14 +50,22 @@ router.get('/featured/week', async (_req, res: Response, next: NextFunction) => 
       `SELECT f.id, f.title, COUNT(*)::int AS votes
        FROM   votes v JOIN films f ON f.id = v.film_id
        JOIN   profiles p ON p.id = f.uploader_id AND p.suspended_at IS NULL
-       WHERE  v.week_start = ${VOTE_WEEK_SQL} - 7
+       WHERE  v.week_start = ${VOTE_WEEK_SQL} - 7 AND ${notBlockedSql('$1::uuid', 'f.uploader_id')}
        GROUP  BY f.id, f.title
        ORDER  BY COUNT(*) DESC, MIN(v.created_at) ASC
-       LIMIT  3`
+       LIMIT  3`,
+      [req.userId ?? null]
     )
     const winningVotes = ballot.rows.find((r) => r.id === filmId)?.votes ?? 0
     const runnerUps = ballot.rows.filter((r) => r.id !== filmId).slice(0, 2)
     res.json({ ...film, winningVotes, runnerUps })
+  } catch (err) { next(err) }
+})
+
+// ---- GET /api/films/winners  (earlier winners, newest first; before /:id) ---
+router.get('/winners', optionalAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    res.json(await listPastWinners(req.userId))
   } catch (err) { next(err) }
 })
 
@@ -68,10 +88,11 @@ router.get('/saved', authMiddleware, async (req: AuthRequest, res: Response, nex
 })
 
 // ---- GET /api/films ---------------------------------------------------------
-// Query: genre, sort (newest | top | discussed | votes), q (search),
-// week=current (this week's ballot), limit (1-100, default 100), offset.
+// Query: genre, sort (newest | top | discussed | votes | mix), q (search),
+// week=current (this week's ballot), look (a look tag), trailer=1 (only films
+// with one), seed (keeps a 'mix' in the same order from page to page), limit (1-100, default 100), offset.
 // Always a plain array; a page shorter than `limit` is the last one.
-const SORTS: FilmSort[] = ['newest', 'top', 'discussed', 'votes']
+const SORTS: FilmSort[] = ['newest', 'top', 'discussed', 'votes', 'mix']
 router.get('/', optionalAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const str = (k: string, max: number) => (typeof req.query[k] === 'string' ? (req.query[k] as string).trim().slice(0, max) : '')
   const num = (k: string) => {
@@ -86,6 +107,9 @@ router.get('/', optionalAuth, async (req: AuthRequest, res: Response, next: Next
       q: str('q', 100) || undefined,
       viewerId: req.userId,
       thisWeek: req.query.week === 'current',
+      look: str('look', 50) || undefined,
+      hasTrailer: req.query.trailer === '1',
+      seed: str('seed', 40),
       limit: num('limit'),
       offset: num('offset'),
     }))
@@ -95,7 +119,7 @@ router.get('/', optionalAuth, async (req: AuthRequest, res: Response, next: Next
 // ---- GET /api/films/:id -----------------------------------------------------
 router.get('/:id', validUuid('id'), optionalAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const film = await getFilm(req.params.id as string, { includeHidden: req.isAdmin })
+    const film = await getFilm(req.params.id as string, { includeHidden: req.isAdmin, viewerId: req.userId })
     if (!film) throw notFound('Film')
     // Signed-in viewers also get their own stars and whether they saved it.
     let myRating: number | undefined
@@ -115,7 +139,7 @@ router.get('/:id', validUuid('id'), optionalAuth, async (req: AuthRequest, res: 
 
 // ---- POST /api/films  (filmmakers only; body carries Storage URLs) ----------
 router.post('/', authMiddleware, isFilmmaker, validate(createFilmSchema), filmLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
-  const { title, description, genre, runtime, year, thumbnailUrl, videoUrl, trailerUrl, aspectRatio, uploaderRole } = req.body
+  const { title, description, genre, runtime, year, thumbnailUrl, videoUrl, trailerUrl, clipStart, looks, shotNote, aspectRatio, uploaderRole } = req.body
   try {
     // Only files this person uploaded here, never a link to another site or
     // someone else's film.
@@ -127,13 +151,21 @@ router.post('/', authMiddleware, isFilmmaker, validate(createFilmSchema), filmLi
       res.status(422).json({ message: 'Validation error', code: 'NOT_YOUR_FILE', errors })
       return
     }
+    for (const [field, url] of Object.entries({ videoUrl, thumbnailUrl, trailerUrl })) {
+      if (url && !(await isUploaded(url))) errors[field] = ['That file isn’t uploaded yet. Try the upload again.']
+    }
+    if (Object.keys(errors).length) {
+      res.status(422).json({ message: 'Validation error', code: 'FILE_MISSING', errors })
+      return
+    }
     const result = await query(
-      `INSERT INTO films (title, description, genre, runtime_min, release_year, uploader_id, video_url, thumbnail_url, trailer_url, aspect_ratio, uploader_role)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      `INSERT INTO films (title, description, genre, runtime_min, release_year, uploader_id, video_url, thumbnail_url, trailer_url, aspect_ratio, uploader_role, clip_start_sec, look_tags, shot_note)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
        RETURNING id`,
       [
         title, description ?? null, genre, runtime ?? null, year ?? null, req.userId,
         videoUrl, thumbnailUrl ?? null, trailerUrl ?? null, aspectRatio ?? null, uploaderRole ?? null,
+        trailerUrl ? clipStart ?? 0 : null, looks ?? [], shotNote || null,
       ]
     )
     res.status(201).json(await getFilm(result.rows[0].id))
@@ -146,8 +178,8 @@ router.post('/:id/vote', validUuid('id'), authMiddleware, async (req: AuthReques
     // Each week's vote is between the films released that week (Monday to
     // Sunday, UTC), the same slate the Vote page shows.
     const filmRes = await query<{ open: boolean; uploader_id: string }>(
-      `SELECT (created_at AT TIME ZONE 'UTC')::date >= ${VOTE_WEEK_SQL} AS open, uploader_id FROM films WHERE id = $1`,
-      [req.params.id]
+      `SELECT (created_at AT TIME ZONE 'UTC')::date >= ${VOTE_WEEK_SQL} AS open, uploader_id FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`,
+      [req.params.id, req.userId]
     )
     if (!filmRes.rowCount) throw notFound('Film')
     if (filmRes.rows[0].uploader_id === req.userId) {
@@ -156,6 +188,8 @@ router.post('/:id/vote', validUuid('id'), authMiddleware, async (req: AuthReques
     if (!filmRes.rows[0].open) {
       throw new AppError('Voting is only open for films released this week', 409, 'VOTING_CLOSED')
     }
+
+    assertCanVote(req)
 
     const result = await query(
       `INSERT INTO votes (film_id, user_id)
@@ -177,7 +211,7 @@ router.post('/:id/vote', validUuid('id'), authMiddleware, async (req: AuthReques
 // ---- PUT / DELETE /api/films/:id/save  (watchlist; both are safe to repeat) --
 router.put('/:id/save', validUuid('id'), authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const filmRes = await query('SELECT id FROM films WHERE id = $1', [req.params.id])
+    const filmRes = await query(`SELECT id FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
     await query(
       `INSERT INTO saved_films (user_id, film_id) VALUES ($1, $2)
@@ -199,7 +233,7 @@ router.delete('/:id/save', validUuid('id'), authMiddleware, async (req: AuthRequ
 router.post('/:id/rate', validUuid('id'), authMiddleware, validate(rateFilmSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
   const { rating } = req.body
   try {
-    const filmRes = await query('SELECT uploader_id, title FROM films WHERE id = $1', [req.params.id])
+    const filmRes = await query(`SELECT uploader_id, title FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
     const film = filmRes.rows[0]
 
@@ -236,10 +270,11 @@ router.get('/:id/reviews', validUuid('id'), optionalAuth, async (req: AuthReques
               p.avatar_url AS user_avatar
        FROM   reviews rv
        JOIN   profiles p ON p.id = rv.user_id
+       JOIN   films      ON films.id = rv.film_id AND ($3::boolean OR (${filmOpenSql('$2::uuid')}))
        WHERE  rv.film_id = $1 AND p.suspended_at IS NULL
          AND  ${notBlockedSql('$2::uuid', 'rv.user_id')}
        ORDER  BY rv.created_at DESC`,
-      [req.params.id, req.userId ?? null]
+      [req.params.id, req.userId ?? null, !!req.isAdmin]
     )
     res.json(result.rows.map((r) => ({
       id:        r.id,
@@ -264,11 +299,9 @@ router.get('/:id/reviews', validUuid('id'), optionalAuth, async (req: AuthReques
 router.post('/:id/review', validUuid('id'), authMiddleware, validate(addReviewSchema), noteLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const { rating, body } = req.body
   try {
-    const filmRes = await query('SELECT uploader_id, title FROM films WHERE id = $1', [req.params.id])
+    const filmRes = await query(`SELECT uploader_id, title FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
     const film = filmRes.rows[0]
-
-    if (film.uploader_id !== req.userId) await assertNotBlocked(req.userId!, film.uploader_id)
 
     // The note and its stars are saved together or not at all.
     const rv = await transaction(async (client) => {
@@ -314,13 +347,24 @@ router.post('/:id/review', validUuid('id'), authMiddleware, validate(addReviewSc
 
 // ---- PATCH /api/films/:id  (uploader edits the details) ---------------------
 router.patch('/:id', validUuid('id'), authMiddleware, validate(updateFilmSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
-  const { title, description, genre, runtime, year, uploaderRole } = req.body
+  const { title, description, genre, runtime, year, uploaderRole, trailerUrl, clipStart, looks, shotNote } = req.body
   try {
-    const own = await query('SELECT uploader_id FROM films WHERE id = $1', [req.params.id])
+    const own = await query<{ uploader_id: string; trailer_url: string | null }>('SELECT uploader_id, trailer_url FROM films WHERE id = $1', [req.params.id])
     if (!own.rowCount) throw notFound('Film')
     if (own.rows[0].uploader_id !== req.userId) throw new AppError('Only the filmmaker can edit this film', 403, 'FORBIDDEN')
+    const oldTrailer = own.rows[0].trailer_url
+    const newTrailer = trailerUrl !== undefined && trailerUrl !== oldTrailer
+    if (newTrailer && trailerUrl && !isOwnFile(trailerUrl, 'trailers', req.userId!)) {
+      res.status(422).json({ message: 'Validation error', code: 'NOT_YOUR_FILE', errors: { trailerUrl: ['Upload the trailer to Klaket first.'] } })
+      return
+    }
+    if (newTrailer && trailerUrl && !(await isUploaded(trailerUrl))) {
+      res.status(422).json({ message: 'Validation error', code: 'FILE_MISSING', errors: { trailerUrl: ['That file isn’t uploaded yet. Try the upload again.'] } })
+      return
+    }
 
-    // undefined = leave as is; null = clear (runtime and year only).
+    // undefined = leave as is; null = clear (runtime, year and trailer only).
+    // A new trailer starts from the beginning unless told otherwise.
     await query(
       `UPDATE films SET
          title         = COALESCE($1, title),
@@ -329,6 +373,12 @@ router.patch('/:id', validUuid('id'), authMiddleware, validate(updateFilmSchema)
          runtime_min   = CASE WHEN $4::boolean THEN $5::int ELSE runtime_min END,
          release_year  = CASE WHEN $6::boolean THEN $7::int ELSE release_year END,
          uploader_role = CASE WHEN $8::text IS NULL THEN uploader_role ELSE NULLIF($8, '') END,
+         trailer_url   = CASE WHEN $10::boolean THEN $11::text ELSE trailer_url END,
+         clip_start_sec = CASE WHEN (CASE WHEN $10::boolean THEN $11::text ELSE trailer_url END) IS NULL THEN NULL
+                               WHEN $12::int IS NOT NULL THEN $12::int
+                               WHEN $10::boolean THEN 0 ELSE clip_start_sec END,
+         look_tags     = COALESCE($13::text[], look_tags),
+         shot_note     = CASE WHEN $14::text IS NULL THEN shot_note ELSE NULLIF($14, '') END,
          updated_at    = NOW()
        WHERE id = $9`,
       [
@@ -336,8 +386,11 @@ router.patch('/:id', validUuid('id'), authMiddleware, validate(updateFilmSchema)
         runtime !== undefined, runtime ?? null,
         year !== undefined, year ?? null,
         uploaderRole ?? null, req.params.id,
+        newTrailer, trailerUrl ?? null, clipStart ?? null, looks ?? null, shotNote ?? null,
       ]
     )
+    // The old file isn't used by anything now.
+    if (newTrailer && oldTrailer) await removeOwnedFiles(req.userId!, [oldTrailer])
     res.json(await getFilm(req.params.id as string))
   } catch (err) { next(err) }
 })

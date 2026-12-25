@@ -6,12 +6,14 @@ import NavBar from './NavBar'
 import { useLiveNotifications } from '@/hooks/useNotifications'
 
 // Screens that bring their own top bar (full-bleed player, step flows).
-const OWN_HEADER = [/^\/film\//, /^\/upload/, /^\/reveal/, /^\/notifications/, /^\/vote/, /^\/profile\/me\/edit/]
+const OWN_HEADER = [/^\/film\//, /^\/upload/, /^\/reveal/, /^\/notifications/, /^\/events/, /^\/profile\/me\/edit/]
 
 export default function AppShell() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const scrollRef = useRef<HTMLDivElement>(null)
-  const ownHeader = OWN_HEADER.some((r) => r.test(pathname))
+  // Explore's clips fill the phone screen; its other tabs keep the usual bar.
+  const clips = pathname === '/explore' && !/[?&]tab=(posters|people)/.test(search)
+  const ownHeader = clips || OWN_HEADER.some((r) => r.test(pathname))
   // New notifications update the bell badge on every screen.
   useLiveNotifications()
 

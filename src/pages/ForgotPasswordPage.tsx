@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import AuthFrame, { FormError } from '@/components/klaket/AuthFrame'
 import { Clap } from '@/components/klaket/primitives'
+import LocalInbox from '@/components/klaket/LocalInbox'
 import Input from '@/components/ui/Input'
 
 export default function ForgotPasswordPage() {
@@ -39,6 +40,7 @@ export default function ForgotPasswordPage() {
     <AuthFrame eyebrow="Retake" heading={sentTo ? 'Check your inbox.' : 'Forgot your password?'}>
       {sentTo ? (
         <section className="flex flex-col gap-3.5 pt-5" aria-live="polite">
+          <LocalInbox />
           <p className="text-[15px]">
             If <b className="break-all">{sentTo}</b> has a Klaket account, a link to set a new password is on its way. It works once and expires in an hour.
           </p>

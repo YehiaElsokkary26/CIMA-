@@ -3,11 +3,20 @@ import { query } from '../db'
 import { AppError } from './errors'
 
 /**
- * SQL that is true unless `viewer` has blocked `owner`. Both arguments are
+ * SQL that is true unless either person has blocked the other. Both arguments are
  * SQL expressions written in our own code ($1, f.uploader_id), never user input.
  */
 export const notBlockedSql = (viewer: string, owner: string) =>
-  `NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = ${viewer} AND b.blocked_id = ${owner})`
+  `NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = ${viewer} AND b.blocked_id = ${owner})
+                                               OR (b.blocker_id = ${owner} AND b.blocked_id = ${viewer}))`
+
+/**
+ * SQL that is true when `viewer` may use a row of `films`: its maker isn't
+ * suspended and neither person has blocked the other.
+ */
+export const filmOpenSql = (viewer: string) =>
+  `EXISTS (SELECT 1 FROM profiles fp WHERE fp.id = films.uploader_id AND fp.suspended_at IS NULL)
+   AND ${notBlockedSql(viewer, 'films.uploader_id')}`
 
 /** Stops contact between two people when either one has blocked the other. */
 export async function assertNotBlocked(a: string, b: string) {

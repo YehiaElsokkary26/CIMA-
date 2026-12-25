@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import AuthFrame, { FormError } from '@/components/klaket/AuthFrame'
 import { Clap } from '@/components/klaket/primitives'
+import GoogleButton, { useGoogleOn } from '@/components/klaket/GoogleButton'
+import LocalInbox from '@/components/klaket/LocalInbox'
+import { authErrorMessage } from '@/lib/authErrors'
+import { useAuthReturn } from '@/lib/authReturn'
 import Input from '@/components/ui/Input'
 
 export default function LoginPage() {
@@ -13,9 +17,20 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState(typeof prefill === 'string' ? prefill : '')
   const [password, setPassword] = useState('')
+  const arrival = useAuthReturn()
+  const googleOn = useGoogleOn().data !== false
   const [error, setError] = useState('')
   const [unconfirmed, setUnconfirmed] = useState(false)
   const [resent, setResent] = useState(false)
+
+  // Came back from Google or an email link with a problem: show it once.
+  useEffect(() => {
+    if (!arrival.error) return
+    setError(arrival.error)
+    setUnconfirmed(/expired/.test(arrival.error))
+    arrival.finish()
+    window.history.replaceState(window.history.state, '', '/login')
+  }, [arrival])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,8 +53,8 @@ export default function LoginPage() {
       }
       setError(
         /credential|invalid/i.test(msg)
-          ? 'That email and password don’t match. Check them and try again.'
-          : msg || 'Couldn’t sign you in. Check your connection and try again.',
+          ? 'That email and password don’t match. Check them and try again. If you joined with Google, use Continue with Google.'
+          : authErrorMessage(err, 'Couldn’t sign you in. Check your connection and try again.'),
       )
     }
   }
@@ -49,8 +64,18 @@ export default function LoginPage() {
       await resendConfirmation.mutateAsync(email)
       setResent(true)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Couldn’t resend the email. Try again in a minute.')
+      setError(authErrorMessage(err, 'Couldn’t resend the email. Try again in a minute.'))
     }
+  }
+
+  if (arrival.pending) {
+    return (
+      <AuthFrame eyebrow="Almost there" heading="Signing you in…">
+        <div className="flex justify-center py-16" role="status" aria-label="Signing you in">
+          <Loader2 size={24} className="animate-spin text-muted-foreground" aria-hidden="true" />
+        </div>
+      </AuthFrame>
+    )
   }
 
   return (
@@ -67,9 +92,11 @@ export default function LoginPage() {
             >
               {resendConfirmation.isPending ? 'SENDING…' : 'RESEND CONFIRMATION EMAIL'}
             </button>
-            {resent && <span className="k-label text-[10.5px] font-semibold" role="status">✓ Sent</span>}
+            {resent && <span className="k-label text-[12.5px] font-semibold" role="status">✓ Sent</span>}
           </div>
         )}
+        {resent && <LocalInbox />}
+        <GoogleButton onError={setError} />
         <Input label="Email" type="email" autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Password" type="password" autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <Link to="/forgot-password" state={{ email }} className="-mt-1.5 self-end text-[13px] font-semibold underline underline-offset-4 min-h-[36px] flex items-center">
@@ -94,6 +121,12 @@ export default function LoginPage() {
             Create an account
           </Link>
         </p>
+        {googleOn && <p className="text-[12.5px] text-muted-foreground">
+          If you’re new, continuing with Google creates your account. You confirm you’re 13 or older and agree to the{' '}
+          <Link to="/terms" className="font-semibold text-foreground underline underline-offset-2">terms</Link>,{' '}
+          <Link to="/rules" className="font-semibold text-foreground underline underline-offset-2">community rules</Link> and{' '}
+          <Link to="/privacy" className="font-semibold text-foreground underline underline-offset-2">privacy page</Link>.
+        </p>}
       </form>
     </AuthFrame>
   )

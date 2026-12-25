@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 import { supabaseAdmin } from '../db'
 
 /** token → user. Tests sign people in with `as(user)`. */
-export const tokens = new Map<string, { id: string; email: string; user_metadata: Record<string, unknown> }>()
+export const tokens = new Map<string, { id: string; email: string; user_metadata: Record<string, unknown>; email_confirmed_at?: string; created_at: string }>()
 
 vi.spyOn(supabaseAdmin.auth, 'getUser').mockImplementation(async (token?: string) => {
   const user = token ? tokens.get(token) : undefined

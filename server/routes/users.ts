@@ -13,7 +13,7 @@ export function mapUser(u: any, counts?: { films: number; cima: number; reviews:
     id:                      u.id,
     name:                    u.name,
     // Private to you: never part of anyone else's view of your profile.
-    ...(includeEmail ? { email: u.email, isAdmin: !!u.is_admin } : {}),
+    ...(includeEmail ? { email: u.email, isAdmin: !!u.is_admin, needsRole: u.role_chosen === false } : {}),
     role:                    u.role,
     bio:                     u.bio         ?? undefined,
     school:                  u.school      ?? undefined,
@@ -54,6 +54,12 @@ router.get('/:id', validUuid('id'), optionalAuth, async (req: AuthRequest, res: 
     if (!result.rowCount) throw notFound('User')
     const isMe = req.userId === req.params.id
     if (result.rows[0].suspended_at && !req.isAdmin) throw notFound('User')
+    // Someone who blocked you is hidden from you. You can still open a person
+    // you blocked, because that is where you unblock them.
+    if (req.userId && !isMe && !req.isAdmin) {
+      const hidden = await query('SELECT 1 FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [req.params.id, req.userId])
+      if (hidden.rowCount) throw notFound('User')
+    }
     const counts = await getUserCounts(req.params.id as string)
     let isBlocked: boolean | undefined
     if (req.userId && !isMe) {
@@ -95,7 +101,7 @@ router.put('/:id/block', validUuid('id'), authMiddleware, async (req: AuthReques
       await client.query('INSERT INTO blocks (blocker_id, blocked_id) VALUES ($1,$2) ON CONFLICT DO NOTHING', pair)
       await client.query('DELETE FROM cima_members WHERE (owner_id = $1 AND member_id = $2) OR (owner_id = $2 AND member_id = $1)', pair)
       await client.query('DELETE FROM cima_requests WHERE (from_user_id = $1 AND to_user_id = $2) OR (from_user_id = $2 AND to_user_id = $1)', pair)
-      await client.query('DELETE FROM notifications WHERE user_id = $1 AND from_user_id = $2', pair)
+      await client.query('DELETE FROM notifications WHERE (user_id = $1 AND from_user_id = $2) OR (user_id = $2 AND from_user_id = $1)', pair)
     })
     res.json({ blocked: true })
   } catch (err) { next(err) }
@@ -147,7 +153,7 @@ router.patch('/me', authMiddleware, validate(updateUserSchema), async (req: Auth
 router.post('/me/role', authMiddleware, validate(roleChangeSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const result = await query(
-      `UPDATE profiles SET role = $1, updated_at = NOW() WHERE id = $2 RETURNING *`,
+      `UPDATE profiles SET role = $1, role_chosen = true, updated_at = NOW() WHERE id = $2 RETURNING *`,
       [req.body.role, req.userId]
     )
     if (!result.rowCount) throw notFound('User')

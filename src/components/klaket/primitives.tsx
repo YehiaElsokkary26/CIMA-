@@ -112,7 +112,7 @@ export function VoteCircle({ className, animate = true }: { className?: string; 
   )
 }
 
-/* ─── Section header: big expanded title + mono action link ─────────────── */
+/* ─── Section header: big expanded title + action link ─────────────── */
 
 interface SectionHeaderProps {
   title: string
@@ -128,11 +128,11 @@ export function SectionHeader({ title, action, meta, className }: SectionHeaderP
         {title}
       </h2>
       {action ? (
-        <Link to={action.to} className="k-label text-[11px] font-semibold hover:text-hot shrink-0">
+        <Link to={action.to} className="k-label text-[13px] font-semibold hover:text-hot shrink-0">
           {action.label}
         </Link>
       ) : meta ? (
-        <span className="k-label text-[11px] text-muted-foreground shrink-0">{meta}</span>
+        <span className="k-label text-[13px] text-muted-foreground shrink-0">{meta}</span>
       ) : null}
     </div>
   )
@@ -161,7 +161,7 @@ export function PageTitle({ en, ar, sub, className }: PageTitleProps) {
   )
 }
 
-/* ─── Band: full-width mono strip (week band, filters bar) ──────────────── */
+/* ─── Band: full-width strip (week band, filters bar) ──────────────── */
 
 export function Band({
   left,
@@ -177,7 +177,7 @@ export function Band({
   return (
     <div
       className={cn(
-        'flex items-center justify-between gap-3 px-4 py-2 k-label text-[11px] border-y-[1.5px] border-foreground',
+        'flex items-center justify-between gap-3 px-4 py-2 k-label text-[13px] border-y-[1.5px] border-foreground',
         tone === 'live' ? 'bg-k-mustard text-k-ink' : 'bg-solid text-solid-foreground',
         className,
       )}

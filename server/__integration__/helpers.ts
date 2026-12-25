@@ -42,12 +42,14 @@ export async function asRole(role: 'anon' | 'authenticated', sub: string | null,
 export type TestUser = { id: string; email: string; auth: { Authorization: string } }
 
 /** Sign up through auth.users (fires the real handle_new_user trigger). */
-export async function newUser(meta: Record<string, unknown> = {}, email?: string): Promise<TestUser> {
+export async function newUser(meta: Record<string, unknown> = {}, email?: string, account: { confirmed?: boolean; ageHours?: number } = {}): Promise<TestUser> {
   const id = randomUUID()
   const addr = email ?? `${id.slice(0, 8)}@klaket.test`
   await sql('INSERT INTO auth.users (id, email, raw_user_meta_data, email_confirmed_at) VALUES ($1,$2,$3,now())', [id, addr, meta])
   const token = `tok-${id}`
-  tokens.set(token, { id, email: addr, user_metadata: meta })
+  tokens.set(token, { id, email: addr, user_metadata: meta,
+    email_confirmed_at: account.confirmed === false ? undefined : new Date().toISOString(),
+    created_at: new Date(Date.now() - (account.ageHours ?? 48) * 3_600_000).toISOString() })
   return { id, email: addr, auth: { Authorization: `Bearer ${token}` } }
 }
 
@@ -58,7 +60,16 @@ export const viewer = (name = 'Omar Viewer') => newUser({ name, role: 'viewer' }
 export const fileUrl = (owner: TestUser, bucket = 'films', name = 'cut.mp4') =>
   `${process.env.SUPABASE_URL}/storage/v1/object/public/${bucket}/${owner.id}/${name}`
 
+/** Puts files in storage, as the browser does before it publishes a film. */
+export async function upload(...urls: unknown[]) {
+  for (const url of urls) {
+    const m = typeof url === 'string' && /\/public\/([^/]+)\/(.+)$/.exec(url)
+    if (m) await sql(`INSERT INTO storage.objects (bucket_id, name) SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM storage.objects WHERE bucket_id = $1 AND name = $2)`, [m[1], decodeURIComponent(m[2])])
+  }
+}
+
 export async function makeFilm(owner: TestUser, body: Record<string, unknown> = {}) {
+  await upload(fileUrl(owner), body.videoUrl, body.thumbnailUrl, body.trailerUrl)
   const res = await api().post('/api/films').set(owner.auth).send({ title: 'The Tram', genre: ['Drama'], videoUrl: fileUrl(owner), ...body })
   if (res.status !== 201) throw new Error(`makeFilm ${res.status} ${JSON.stringify(res.body)}`)
   return res.body

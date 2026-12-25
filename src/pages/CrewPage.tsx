@@ -58,7 +58,7 @@ export default function CrewPage() {
       ) : (
         <>
           <section aria-label="Your crew" className="max-w-4xl mx-auto px-4 pb-4 flex flex-col gap-2">
-            <span className="k-label text-[10.5px] font-semibold">Your crew · {members.length}</span>
+            <span className="k-label text-[12.5px] font-semibold">Your crew · {members.length}</span>
             {isLoading ? (
               <div className="skeleton h-[96px]" aria-hidden="true" />
             ) : members.length === 0 ? (
@@ -66,7 +66,7 @@ export default function CrewPage() {
                 icon={Users}
                 title="No crew yet"
                 subtitle="Send a call sheet from any film or profile to start one."
-                action={<Link to="/discover?tab=people" className="k-label text-[11px] font-semibold underline underline-offset-4 min-h-[44px] inline-flex items-center">Find filmmakers →</Link>}
+                action={<Link to="/explore?tab=people" className="k-label text-[13px] font-semibold underline underline-offset-4 min-h-[44px] inline-flex items-center">Find filmmakers →</Link>}
                 className="py-6"
               />
             ) : (
@@ -79,7 +79,7 @@ export default function CrewPage() {
                     >
                       <Avatar name={m.user.name} src={m.user.avatarUrl} size="md" />
                       <b className="text-[12.5px] leading-tight truncate pe-6">{m.user.name}</b>
-                      <span className="k-label text-[9px] text-muted-foreground truncate">
+                      <span className="k-label text-[11px] text-muted-foreground truncate">
                         {m.user.crewRoles?.join(' · ') || m.user.school || 'Crew'}
                       </span>
                     </Link>
@@ -114,7 +114,7 @@ export default function CrewPage() {
                   <article key={req.id} className="border-[1.5px] border-foreground bg-field flex flex-col">
                     <div className="flex items-center justify-between px-2.5 py-2 bg-solid text-solid-foreground">
                       <span className="font-black text-[14px]" style={{ fontStretch: '120%' }}>CALL SHEET</span>
-                      <span className="k-label text-[10px]">
+                      <span className="k-label text-[12px]">
                         No. {String(requests.length - i).padStart(3, '0')} · {formatTimeAgo(req.createdAt)}
                       </span>
                     </div>
@@ -135,7 +135,7 @@ export default function CrewPage() {
                     {a ? (
                       <div
                         role="status"
-                        className={`mt-auto border-t-[1.5px] border-foreground px-2.5 py-3 k-label text-[11px] font-semibold ${a === 'yes' ? 'bg-k-teal text-k-paper' : 'bg-muted'}`}
+                        className={`mt-auto border-t-[1.5px] border-foreground px-2.5 py-3 k-label text-[13px] font-semibold ${a === 'yes' ? 'bg-k-teal text-k-paper' : 'bg-muted'}`}
                       >
                         {a === 'yes' ? `✓ Signed on with ${from?.name ?? 'them'}.` : 'Declined.'}
                       </div>
@@ -175,7 +175,7 @@ export default function CrewPage() {
                         <Link to={`/profile/${r.toUserId}`} className="font-bold text-[14px] truncate hover:text-hot">
                           {r.to?.name ?? 'Unknown filmmaker'}
                         </Link>
-                        <span className="k-label text-[9.5px] text-muted-foreground flex items-center gap-1">
+                        <span className="k-label text-[11.5px] text-muted-foreground flex items-center gap-1">
                           <Send size={10} aria-hidden="true" /> Sent {formatTimeAgo(r.createdAt)}
                         </span>
                       </span>
@@ -188,7 +188,7 @@ export default function CrewPage() {
                             onError: () => toast.error('Couldn’t withdraw it. Try again.'),
                           })
                         }
-                        className="press shrink-0 min-h-[40px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                        className="press shrink-0 min-h-[40px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
                       >
                         {cancel.isPending && cancel.variables === r.id ? 'Withdrawing…' : 'Withdraw'}
                       </button>

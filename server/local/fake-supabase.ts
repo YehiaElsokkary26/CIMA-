@@ -3,11 +3,14 @@
  * app can run on this machine against a throwaway database:
  *
  *   Auth     sign up, sign in, refresh, get/update user, sign out, password
- *            reset (no email is sent), plus the admin calls the API and the
+ *            reset, a pretend Google sign-in, plus the admin calls the API and the
  *            seed use (list / create / delete users).
  *   Storage  upload with the same rules as the real buckets (own folder only,
  *            size and type limits, 50 MB project cap), public download with
  *            Range support for video, and the admin list / remove calls.
+ *
+ *   Email    nothing is sent. Confirmation and reset messages, with working
+ *            links, are listed at http://127.0.0.1:54321/inbox until restart.
  *
  * Realtime is not provided: the app falls back to polling the unread count.
  * Never point this at real data: it trusts the local database completely.
@@ -32,7 +35,7 @@ const MB = 1024 * 1024
 /** Same limits as the buckets in db/migrations. */
 const BUCKETS: Record<string, { maxBytes: number; types: string[] }> = {
   films:      { maxBytes: 500 * MB, types: ['video/mp4', 'video/quicktime', 'video/webm'] },
-  trailers:   { maxBytes: 100 * MB, types: ['video/mp4', 'video/quicktime', 'video/webm'] },
+  trailers:   { maxBytes: 20 * MB, types: ['video/mp4', 'video/quicktime', 'video/webm'] },
   thumbnails: { maxBytes: 5 * MB, types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] },
   avatars:    { maxBytes: 5 * MB, types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] },
   banners:    { maxBytes: 5 * MB, types: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] },
@@ -113,6 +116,17 @@ const MIME: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
 }
 
+const GOOGLE = 'https://accounts.google.com'
+
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+
+function page(res: http.ServerResponse, title: string, body: string) {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
+  res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
+<style>body{font:16px/1.5 system-ui;background:#f2e8d3;color:#17130f;max-width:460px;margin:40px auto;padding:0 16px}article,form{display:grid;gap:10px;border:1.5px solid;padding:14px;margin:14px 0;background:#fff8ea}label{display:grid;gap:4px}input,button,.go{font:inherit;padding:10px;border:1.5px solid #17130f}button,.go{background:#17130f;color:#f2e8d3;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}</style>
+<h1>${title}</h1>${body}</html>`)
+}
+
 // ---- server -------------------------------------------------------------------
 
 export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Server> {
@@ -125,11 +139,43 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
   const savePasswords = () => fs.writeFileSync(passwordsFile, JSON.stringify(passwords))
   const refreshTokens = new Map<string, string>() // token → user id
   const banned = new Set<string>() // user ids; forgotten on restart
+  type Mail = { token: string; userId: string; to: string; type: 'signup' | 'recovery'; redirect: string; at: Date; used: boolean }
+  const mails: Mail[] = [] // newest first; forgotten on restart
+
+  /** Only ever send people back to an app on this machine. */
+  const safeRedirect = (to: string | null) => {
+    try {
+      const u = new URL(to ?? '')
+      if (u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname)) return u.href
+    } catch { /* fall through */ }
+    return 'http://localhost:5183/'
+  }
+
+  function sendMail(user: { id: string; email: string }, type: Mail['type'], redirect: string | null) {
+    mails.unshift({ token: crypto.randomBytes(24).toString('hex'), userId: user.id, to: user.email, type, redirect: safeRedirect(redirect), at: new Date(), used: false })
+    mails.length = Math.min(mails.length, 50)
+    console.log(`[fake-supabase] ${type} email for ${user.email}: open http://127.0.0.1:${opts.port}/inbox`)
+  }
+
+  const redirectTo = (res: http.ServerResponse, to: string, hash: Record<string, string>) => {
+    res.writeHead(303, { Location: `${to.split('#')[0]}#${new URLSearchParams(hash)}` })
+    res.end()
+  }
+  const signInRedirect = (res: http.ServerResponse, to: string, user: any, type: string) => {
+    const s = session(user)
+    redirectTo(res, to, { access_token: s.access_token, refresh_token: s.refresh_token, expires_in: String(s.expires_in), expires_at: String(s.expires_at), token_type: 'bearer', type })
+  }
 
   async function getUser(id: string) {
     const r = await db.query('SELECT id, email, raw_user_meta_data, email_confirmed_at, created_at FROM auth.users WHERE id = $1', [id])
     return r.rows[0] ? toUser(r.rows[0]) : null
   }
+
+  /** How this person can sign in. Google leaves its address in the metadata, as on Supabase. */
+  const providersOf = (row: any): string[] => [
+    ...(passwords[row.id] ? ['email'] : []),
+    ...(row.raw_user_meta_data?.iss === GOOGLE ? ['google'] : []),
+  ]
 
   function toUser(row: any) {
     return {
@@ -140,14 +186,14 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
       email_confirmed_at: row.email_confirmed_at,
       confirmed_at: row.email_confirmed_at,
       user_metadata: row.raw_user_meta_data ?? {},
-      app_metadata: { provider: 'email', providers: ['email'] },
-      identities: [{ id: row.id, user_id: row.id, provider: 'email', identity_data: { email: row.email, sub: row.id } }],
+      app_metadata: { provider: providersOf(row)[0], providers: providersOf(row) },
+      identities: providersOf(row).map((provider) => ({ id: row.id, user_id: row.id, provider, identity_data: { email: row.email, sub: row.id } })),
       created_at: row.created_at,
       updated_at: row.created_at,
     }
   }
 
-  async function createUser(email: string, password: string, meta: Record<string, unknown>, confirmed: boolean) {
+  async function createUser(email: string, password: string | null, meta: Record<string, unknown>, confirmed: boolean) {
     const id = crypto.randomUUID()
     const r = await db.query(
       `INSERT INTO auth.users (id, email, raw_user_meta_data, email_confirmed_at)
@@ -155,8 +201,10 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
        RETURNING id, email, raw_user_meta_data, email_confirmed_at, created_at`,
       [id, email, meta ?? {}, confirmed],
     )
-    passwords[id] = hashPassword(password)
-    savePasswords()
+    if (password) {
+      passwords[id] = hashPassword(password)
+      savePasswords()
+    }
     return toUser(r.rows[0])
   }
 
@@ -200,7 +248,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
     }
 
     if (route === '/settings' && req.method === 'GET') {
-      return send(res, 200, { external: { email: true }, disable_signup: false, mailer_autoconfirm: false, phone_autoconfirm: false })
+      return send(res, 200, { external: { email: true, google: true }, disable_signup: false, mailer_autoconfirm: false, phone_autoconfirm: false })
     }
 
     if (route === '/signup' && req.method === 'POST') {
@@ -209,9 +257,13 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
       if (String(body.password).length < 6) return authError(res, 422, 'weak_password', 'Password should be at least 6 characters.')
       const existing = await db.query('SELECT id, email, raw_user_meta_data, email_confirmed_at, created_at FROM auth.users WHERE email = lower($1)', [body.email])
       // Like Supabase with confirmations on: an existing address gets a user with no identities.
-      if (existing.rows[0]) return send(res, 200, { ...toUser(existing.rows[0]), identities: [] })
+      if (existing.rows[0]?.email_confirmed_at) return send(res, 200, { ...toUser(existing.rows[0]), identities: [] })
+      if (existing.rows[0]) {
+        sendMail(existing.rows[0], 'signup', url.searchParams.get('redirect_to'))
+        return send(res, 200, toUser(existing.rows[0]))
+      }
       const user = await createUser(body.email, body.password, body.data ?? {}, false)
-      console.log(`[fake-supabase] signup ${user.email}: confirm it with  npm run local:confirm -- ${user.email}`)
+      sendMail(user, 'signup', url.searchParams.get('redirect_to'))
       return send(res, 200, user)
     }
 
@@ -260,9 +312,57 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
 
     if (route === '/logout' && req.method === 'POST') return send(res, 204)
     if ((route === '/recover' || route === '/resend') && req.method === 'POST') {
-      await json()
-      console.log(`[fake-supabase] ${route.slice(1)} requested (no email is sent locally)`)
+      const body = await json()
+      const r = await db.query('SELECT id, email, email_confirmed_at FROM auth.users WHERE email = lower($1)', [body.email ?? ''])
+      const row = r.rows[0]
+      if (row && route === '/recover') sendMail(row, 'recovery', url.searchParams.get('redirect_to'))
+      if (row && route === '/resend' && !row.email_confirmed_at) sendMail(row, 'signup', url.searchParams.get('redirect_to'))
       return send(res, 200, {})
+    }
+
+    // The link inside an email. Works once, for an hour, like Supabase's.
+    if (route === '/verify' && req.method === 'GET') {
+      const mail = mails.find((m) => m.token === url.searchParams.get('token'))
+      const user = mail && !mail.used && Date.now() - mail.at.getTime() < 3_600_000 ? await getUser(mail.userId) : null
+      if (!mail || !user) {
+        return redirectTo(res, mail?.redirect ?? safeRedirect(url.searchParams.get('redirect_to')), { error: 'access_denied', error_code: 'otp_expired', error_description: 'Email link is invalid or has expired' })
+      }
+      mail.used = true
+      await db.query('UPDATE auth.users SET email_confirmed_at = COALESCE(email_confirmed_at, now()) WHERE id = $1', [user.id])
+      return signInRedirect(res, mail.redirect, user, mail.type)
+    }
+
+    // A pretend Google: asks which account, then returns as Supabase does.
+    if (route === '/authorize' && req.method === 'GET') {
+      if (url.searchParams.get('provider') !== 'google') return authError(res, 400, 'validation_failed', 'Unsupported provider: provider is not enabled')
+      const to = escapeHtml(safeRedirect(url.searchParams.get('redirect_to')))
+      return page(res, 'Pretend Google sign-in', `
+        <p>This is the test copy on your computer. Google isn’t involved, so any email works. Don’t type a real password anywhere here.</p>
+        <form action="/auth/v1/local-google" method="get">
+          <input type="hidden" name="redirect_to" value="${to}">
+          <label>Email <input name="email" type="email" required value="test.google@example.com"></label>
+          <label>Name <input name="name" required value="Test Googler"></label>
+          <button>Continue</button>
+        </form>
+        <p><a href="${to.split('#')[0]}#error=access_denied&amp;error_description=cancelled">Cancel</a></p>`)
+    }
+    if (route === '/local-google' && req.method === 'GET') {
+      const to = safeRedirect(url.searchParams.get('redirect_to'))
+      const email = (url.searchParams.get('email') ?? '').trim().toLowerCase()
+      if (!email.includes('@')) return redirectTo(res, to, { error: 'server_error', error_description: 'No email' })
+      const name = url.searchParams.get('name') ?? ''
+      const meta = { iss: GOOGLE, name, full_name: name, email, email_verified: true }
+      const found = (await db.query('SELECT id, email_confirmed_at FROM auth.users WHERE email = $1', [email])).rows[0]
+      if (!found) return signInRedirect(res, to, await createUser(email, null, meta, true), 'signup')
+      if (banned.has(found.id)) return redirectTo(res, to, { error: 'access_denied', error_code: 'user_banned', error_description: 'User is banned' })
+      // Same email: one account. An unconfirmed password is dropped, as on Supabase,
+      // because whoever set it never proved the address was theirs.
+      if (!found.email_confirmed_at) {
+        delete passwords[found.id]
+        savePasswords()
+      }
+      await db.query('UPDATE auth.users SET email_confirmed_at = COALESCE(email_confirmed_at, now()), raw_user_meta_data = COALESCE(raw_user_meta_data, \'{}\'::jsonb) || $2::jsonb WHERE id = $1', [found.id, JSON.stringify(meta)])
+      return signInRedirect(res, to, await getUser(found.id), 'signup')
     }
 
     // ---- admin ----
@@ -357,11 +457,11 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
         return storageError(413, 'Payload too large', 'The object exceeded the maximum allowed size')
       }
       const file = filePath(bucket, objectPath)
-      if (fs.existsSync(file) && req.headers['x-upsert'] !== 'true') return storageError(409, 'Duplicate', 'The resource already exists')
+      // Files can't be replaced, even with x-upsert (migration 0004).
+      if (fs.existsSync(file)) return storageError(409, 'Duplicate', 'The resource already exists')
       fs.mkdirSync(path.dirname(file), { recursive: true })
       fs.writeFileSync(file, data)
       // Supabase lists every file in storage.objects; the daily cleanup reads it.
-      await db.query('DELETE FROM storage.objects WHERE bucket_id = $1 AND name = $2', [bucket, objectPath])
       await db.query('INSERT INTO storage.objects (bucket_id, name) VALUES ($1, $2)', [bucket, objectPath])
       return send(res, 200, { Key: `${bucket}/${objectPath}`, Id: crypto.randomUUID() })
     }
@@ -390,6 +490,14 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
     try {
       if (req.method === 'OPTIONS') return send(res, 204)
       const url = new URL(req.url ?? '/', `http://${req.headers.host}`)
+      if (url.pathname === '/inbox') {
+        return page(res, 'Test inbox', `<p>Emails from the test copy of Klaket on this computer. Nothing here was really sent.</p>${mails.map((m) => `
+          <article>
+            <b>${m.type === 'signup' ? 'Confirm your Klaket account' : 'Set a new Klaket password'}</b>
+            <span>To ${escapeHtml(m.to)}, ${m.at.toLocaleTimeString()}</span>
+            ${m.used ? '<span>Link already used</span>' : `<a class="go" href="/auth/v1/verify?token=${m.token}">${m.type === 'signup' ? 'Confirm my email' : 'Choose a new password'}</a>`}
+          </article>`).join('') || '<p><b>No messages yet.</b> The inbox empties when the test copy restarts. Use “Resend” in the app to get a new one.</p>'}`)
+      }
       if (url.pathname.startsWith('/auth/v1')) return await handleAuth(req, res, url, url.pathname.slice('/auth/v1'.length))
       if (url.pathname.startsWith('/storage/v1')) return await handleStorage(req, res, url.pathname.slice('/storage/v1'.length))
       return send(res, 404, { message: 'Not handled by the local stand-in (realtime and REST are not provided)' })

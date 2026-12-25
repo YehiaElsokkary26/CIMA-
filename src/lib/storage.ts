@@ -14,7 +14,7 @@ export const MAX_UPLOAD_MB = Math.max(1, Number(import.meta.env.VITE_MAX_UPLOAD_
 /** Bucket limits from server/db/migrations, capped by the project limit above. */
 const LIMITS: Record<string, { maxBytes: number; types: string[]; kind: string }> = {
   films:      { maxBytes: Math.min(500, MAX_UPLOAD_MB) * MB, types: VIDEO, kind: 'an MP4, MOV or WebM video' },
-  trailers:   { maxBytes: Math.min(100, MAX_UPLOAD_MB) * MB, types: VIDEO, kind: 'an MP4, MOV or WebM video' },
+  trailers:   { maxBytes: Math.min(20, MAX_UPLOAD_MB) * MB, types: VIDEO, kind: 'an MP4, MOV or WebM video' },
   thumbnails: { maxBytes: 5 * MB, types: IMAGE, kind: 'a JPG, PNG, WebP or GIF image' },
   avatars:    { maxBytes: 5 * MB, types: IMAGE, kind: 'a JPG, PNG, WebP or GIF image' },
   banners:    { maxBytes: 5 * MB, types: IMAGE, kind: 'a JPG, PNG, WebP or GIF image' },
@@ -23,6 +23,18 @@ const LIMITS: Record<string, { maxBytes: number; types: string[]; kind: string }
 /** Size limit in MB for a bucket, for hints like "up to 50 MB". */
 export function uploadLimitMB(bucket: string): number {
   return Math.round((LIMITS[bucket]?.maxBytes ?? MAX_UPLOAD_MB * MB) / MB)
+}
+
+/** Same units as the upload limit (1 MB = 1024 × 1024 bytes), so "52 MB" never passes a 50 MB limit. */
+export function fileSize(bytes: number): string {
+  return bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / MB))} MB`
+}
+
+/** Says "too big" when the file is picked, not after a long upload. */
+export function tooBigMessage(file: File, bucket: string): string | null {
+  const mb = uploadLimitMB(bucket)
+  if (file.size <= mb * MB) return null
+  return `That file is ${fileSize(file.size)}. The upload limit is ${mb} MB. Export a smaller version and try again.`
 }
 
 /** Storage keys must be plain ASCII: 'فيلم نهائي.mp4' becomes 'file.mp4', 'My Cut (v2).MOV' becomes 'My-Cut-v2.mov'. */
@@ -82,7 +94,7 @@ export async function uploadFile(
     xhr.open('POST', `${supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`)
     xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`)
     xhr.setRequestHeader('apikey', supabaseAnonKey)
-    xhr.setRequestHeader('x-upsert', 'true')
+    // No x-upsert: an uploaded file can never be overwritten (migration 0004).
     xhr.setRequestHeader('cache-control', 'max-age=3600')
     if (file.type) xhr.setRequestHeader('Content-Type', file.type)
     xhr.upload.onprogress = (e) => {

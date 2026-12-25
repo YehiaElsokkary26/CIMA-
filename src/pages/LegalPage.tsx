@@ -18,6 +18,7 @@ const DOCS: Record<LegalDoc, { title: string; intro: string; sections: Section[]
     sections: [
       { title: 'What we keep', body: [
         'Your account: name, email address and password. Passwords are stored scrambled, so we can’t read them.',
+        'If you continue with Google, Google gives us your name, email address and profile picture link. We never see your Google password.',
         'Your profile, if you fill it in: photo, banner, bio, school, city, genres and crew roles.',
         'What you do here: films, posters and trailers you upload, notes, ratings, votes, saved films, crew and call sheets, notifications, people you block and reports you send.',
         'Technical records: the services that run Klaket log things like IP addresses and times, to keep it working and secure.',
@@ -31,7 +32,7 @@ const DOCS: Record<LegalDoc, { title: string; intro: string; sections: Section[]
       { title: 'What we don’t do', body: ['We don’t sell your data, show ads or use advertising trackers.'] },
       { title: 'Who helps us run it', body: [
         'Supabase stores accounts, data and files. Our hosting company runs the site, and an email service sends confirmation and password emails. Your data may be stored in another country.',
-        'The site loads its fonts from Google Fonts, so Google receives your IP address.',
+        'The site loads its fonts from Google Fonts, and the sign-in and sign-up pages load Google’s sign-in button, so Google receives your IP address. Google may also set its own cookies for that button.',
       ] },
       { title: 'On your device', body: ['We store your sign-in and theme in your browser’s local storage. We don’t use advertising cookies.'] },
       { title: 'How long, and your choices', body: [
@@ -84,7 +85,7 @@ const DOCS: Record<LegalDoc, { title: string; intro: string; sections: Section[]
       { title: 'Label difficult themes', body: ['Student films can tackle hard subjects. Say so in the logline, so people can choose.'] },
       { title: 'Vote fairly', body: ['One person, one account, one vote a week.'] },
       { title: 'See a problem?', body: [
-        'Use Report on any film, note or profile. You can also block someone from their profile: they can’t send you call sheets or leave notes on your films, and they aren’t told.',
+        'Use Report on any film, note or profile. You can also block someone from their profile: you won’t see each other’s profile, films or notes, and they can’t contact you, vote on your films or rate them. They aren’t told.',
         'Admins can remove content or suspend accounts. If someone is in danger, contact your local emergency services first.',
       ] },
     ],
@@ -112,7 +113,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
         <nav aria-label="Rules, terms and privacy" className="grid grid-cols-3 border-[1.5px] border-foreground">
           {ORDER.map((o) => (
             <Link key={o.id} to={`/${o.id}`} replace aria-current={o.id === doc ? 'page' : undefined}
-              className={`min-h-[44px] flex items-center justify-center k-label text-[11px] font-semibold ${o.id === doc ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5'}`}>
+              className={`min-h-[44px] flex items-center justify-center k-label text-[13px] font-semibold ${o.id === doc ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5'}`}>
               {o.label}
             </Link>
           ))}
@@ -120,7 +121,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
         <div className="flex flex-col gap-1.5">
           <h1 className="k-display text-[34px]" style={{ fontStretch: '120%' }}>{d.title}</h1>
           <p className="text-[16px]">{d.intro}</p>
-          <p className="k-label text-[10px] text-muted-foreground">Updated {UPDATED}</p>
+          <p className="k-label text-[12px] text-muted-foreground">Updated {UPDATED}</p>
         </div>
         <Clap className="h-2.5 border-[1.5px] border-foreground" />
         {d.sections.map((s) => (
@@ -137,7 +138,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
 /** "Rules · Terms · Privacy", for the foot of a screen. */
 export function LegalLinks({ className = '' }: { className?: string }) {
   return (
-    <nav aria-label="Rules, terms and privacy" className={`flex justify-center gap-1 k-label text-[10px] ${className}`}>
+    <nav aria-label="Rules, terms and privacy" className={`flex justify-center gap-1 k-label text-[12px] ${className}`}>
       {ORDER.map((o) => (
         <Link key={o.id} to={`/${o.id}`} className="min-h-[40px] px-2.5 flex items-center underline underline-offset-4">{o.label}</Link>
       ))}

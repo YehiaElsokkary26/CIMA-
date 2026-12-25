@@ -12,6 +12,9 @@ server/dist/
 .env.production
 server/.env
 
+# ---- Personal Claude Code settings (can hold tokens) --
+.claude/settings.local.json
+
 # ---- Database --------------------
 server/cima.db
 server/cima.db-shm

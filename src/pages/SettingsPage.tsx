@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Camera, Eye, KeyRound, Loader2, LogOut, ShieldCheck, Trash2 } from 'lucide-react'
@@ -8,9 +8,11 @@ import { useBlockedPeople, useSetBlocked } from '@/hooks/useModeration'
 import { LegalLinks } from './LegalPage'
 import { usersApi } from '@/lib/api'
 import { supabase } from '@/lib/supabase'
+import { authErrorMessage } from '@/lib/authErrors'
 import { cn } from '@/lib/utils'
 import { toast } from '@/store/toastStore'
 import { PageTitle } from '@/components/klaket/primitives'
+import LocalInbox from '@/components/klaket/LocalInbox'
 import { FormError } from '@/components/klaket/AuthFrame'
 import RoleBadge from '@/components/profile/RoleBadge'
 import Avatar from '@/components/ui/Avatar'
@@ -75,7 +77,7 @@ export default function SettingsPage() {
         )}
 
         <section className="flex flex-col gap-2">
-          <h2 className="k-label text-[11px] font-semibold">Theme</h2>
+          <h2 className="k-label text-[13px] font-semibold">Theme</h2>
           <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 border-[1.5px] border-foreground">
             {[
               { dark: false, label: 'Newsprint', note: 'Light', swatch: 'bg-k-paper' },
@@ -96,7 +98,7 @@ export default function SettingsPage() {
                 <span className={cn('w-8 h-8 border-[1.5px] border-current shrink-0', t.swatch)} aria-hidden="true" />
                 <span className="flex flex-col">
                   <b className="text-[14px]">{t.label}</b>
-                  <span className="k-label text-[9.5px] opacity-80">{t.note}</span>
+                  <span className="k-label text-[11.5px] opacity-80">{t.note}</span>
                 </span>
               </button>
             ))}
@@ -104,7 +106,7 @@ export default function SettingsPage() {
         </section>
 
         <section className="flex flex-col gap-2">
-          <h2 className="k-label text-[11px] font-semibold">Your role</h2>
+          <h2 className="k-label text-[13px] font-semibold">Your role</h2>
           <div className="border-[1.5px] border-foreground bg-field flex items-center justify-between gap-3 px-3 py-3">
             <span className="flex flex-col">
               <b className="text-[14px] flex items-center gap-2">
@@ -118,7 +120,7 @@ export default function SettingsPage() {
               type="button"
               onClick={() => (isFilmmaker ? setConfirmRole(true) : switchRole())}
               disabled={updateRole.isPending}
-              className="press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+              className="press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
             >
               {updateRole.isPending ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : isFilmmaker ? <Eye size={14} aria-hidden="true" /> : <Camera size={14} aria-hidden="true" />}
               {isFilmmaker ? 'Switch to viewer' : 'Become a filmmaker'}
@@ -140,7 +142,7 @@ export default function SettingsPage() {
         </button>
 
         <section className="flex flex-col gap-2" aria-labelledby="danger-zone">
-          <h2 id="danger-zone" className="k-label text-[11px] font-semibold text-hot">Danger zone</h2>
+          <h2 id="danger-zone" className="k-label text-[13px] font-semibold text-hot">Danger zone</h2>
           <div className="border-[1.5px] border-hot p-3 flex flex-col gap-2.5">
             <p className="text-[13.5px]">
               Deleting your account removes your profile, films, uploads, notes, votes and crew for good. This can’t be undone.
@@ -157,7 +159,7 @@ export default function SettingsPage() {
         </section>
 
         <LegalLinks className="-mb-5" />
-        <p className="k-label text-[10px] text-muted-foreground text-center">Klaket v0.1.0 · كلاكيت</p>
+        <p className="k-label text-[12px] text-muted-foreground text-center">Klaket v0.1.0 · كلاكيت</p>
       </div>
 
       {confirmRole && (
@@ -192,7 +194,7 @@ function BlockedPeople() {
   if (!data?.length) return null
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="k-label text-[11px] font-semibold">Blocked people</h2>
+      <h2 className="k-label text-[13px] font-semibold">Blocked people</h2>
       <ul className="border-[1.5px] border-foreground bg-field">
         {data.map((p) => (
           <li key={p.id} className="flex items-center gap-3 p-2.5 border-b border-rule last:border-b-0">
@@ -202,7 +204,7 @@ function BlockedPeople() {
               type="button"
               disabled={setBlocked.isPending}
               onClick={() => setBlocked.mutate({ userId: p.id, blocked: false }, { onSuccess: () => toast.success(`${p.name} is unblocked.`) })}
-              className="press min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+              className="press min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
             >
               Unblock
             </button>
@@ -215,6 +217,44 @@ function BlockedPeople() {
 
 /** Asks for the current password first, so an unlocked device isn't enough to change it. */
 function ChangePassword({ email }: { email: string }) {
+  // People who joined with Google have no current password to type.
+  const [googleOnly, setGoogleOnly] = useState(false)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      const providers: unknown = session?.user.app_metadata.providers
+      setGoogleOnly(Array.isArray(providers) && providers.length > 0 && !providers.includes('email'))
+    })
+  }, [])
+  return googleOnly ? <GooglePassword email={email} /> : <ChangeOwnPassword email={email} />
+}
+
+function GooglePassword({ email }: { email: string }) {
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
+  const send = async () => {
+    setState('sending')
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` })
+    setState(error ? 'idle' : 'sent')
+    if (error) toast.error(authErrorMessage(error, 'Couldn’t send the email. Try again.'))
+  }
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="k-label text-[13px] font-semibold">Password</h2>
+      <p className="text-[14px]">You sign in with Google, so you don’t need a password here.</p>
+      {state === 'sent' ? (
+        <>
+          <p className="text-[14px] font-semibold" role="status">We sent a link to {email}. Open it to choose a password.</p>
+          <LocalInbox />
+        </>
+      ) : (
+        <button type="button" onClick={send} disabled={state === 'sending'} className="press min-h-[48px] px-3 border-[1.5px] border-foreground bg-field text-start font-bold text-[14px] hover:bg-foreground/5 disabled:opacity-60">
+          {state === 'sending' ? 'Sending…' : 'Email me a link to set one anyway'}
+        </button>
+      )}
+    </section>
+  )
+}
+
+function ChangeOwnPassword({ email }: { email: string }) {
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -251,7 +291,7 @@ function ChangePassword({ email }: { email: string }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="k-label text-[11px] font-semibold">Password</h2>
+      <h2 className="k-label text-[13px] font-semibold">Password</h2>
       {!open ? (
         <button
           type="button"

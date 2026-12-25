@@ -50,15 +50,15 @@ export function runtimeLabel(minutes?: number): string {
 /** Roll = school or year, the way a slate names the roll of film. */
 export function rollFor(film: Film): string {
   const school = film.uploader?.school
-  const yr = `’${String(film.year).slice(-2)}`
-  if (!school) return `${film.year}`
+  const yr = film.year ? ` ’${String(film.year).slice(-2)}` : ''
+  if (!school) return film.year ? `${film.year}` : '—'
   const short = school
     .split(/[\s,]+/)
     .filter((w) => /^[A-Z]/.test(w) && !['of', 'the'].includes(w.toLowerCase()))
     .map((w) => (w.length <= 4 && w === w.toUpperCase() ? w : w[0]))
     .join('')
     .slice(0, 5)
-  return `${short || school.slice(0, 4)} ${yr}`
+  return `${short || school.slice(0, 4)}${yr}`
 }
 
 /**

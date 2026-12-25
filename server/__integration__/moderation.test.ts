@@ -150,7 +150,7 @@ describe('admin', () => {
 })
 
 describe('blocking', () => {
-  it('ends crew, hides their work from you only, and stops contact both ways', async () => {
+  it('ends crew, hides each from the other, and stops contact both ways', async () => {
     const a = await filmmaker('Ann')
     const b = await filmmaker('Ben')
     const filmA = await makeFilm(a)
@@ -165,7 +165,7 @@ describe('blocking', () => {
 
     expect((await api().get('/api/cima/mine').set(b.auth)).body.members).toEqual([])
     expect(idsOf((await api().get('/api/films').set(a.auth)).body)).not.toContain(filmB.id)
-    expect(idsOf((await api().get('/api/films').set(b.auth)).body)).toContain(filmA.id)
+    expect(idsOf((await api().get('/api/films').set(b.auth)).body)).not.toContain(filmA.id)
     expect(idsOf((await api().get('/api/discover/filmmakers').set(a.auth)).body)).not.toContain(b.id)
     expect((await api().get(`/api/films/${filmA.id}/reviews`).set(a.auth)).body).toEqual([])
     expect((await api().get(`/api/films/${filmA.id}/reviews`)).body).toHaveLength(1)
@@ -174,18 +174,27 @@ describe('blocking', () => {
 
     for (const [from, to, film] of [[a, b, filmB], [b, a, filmA]] as const) {
       await api().post(`/api/cima/request/${to.id}`).set(from.auth).expect(403)
-      await api().post(`/api/films/${film.id}/review`).set(from.auth).send({ body: 'hello' }).expect(403)
+      await api().post(`/api/films/${film.id}/review`).set(from.auth).send({ body: 'hello' }).expect(404)
+      await api().get(`/api/films/${film.id}`).set(from.auth).expect(404)
+      await api().post(`/api/films/${film.id}/rate`).set(from.auth).send({ rating: 1 }).expect(404)
+      await api().post(`/api/films/${film.id}/vote`).set(from.auth).expect(404)
+      await api().put(`/api/films/${film.id}/save`).set(from.auth).expect(404)
+      expect((await api().get(`/api/films/${film.id}/reviews`).set(from.auth)).body).toEqual([])
+      expect((await api().get(`/api/users/${to.id}/films`).set(from.auth)).body).toEqual([])
     }
-    // A rating still counts, but doesn't notify the person who blocked them.
-    await api().post(`/api/films/${filmA.id}/rate`).set(b.auth).send({ rating: 1 }).expect(200)
+    // Everyone else still sees both.
+    await api().get(`/api/films/${filmA.id}`).expect(200)
+    expect((await sql('SELECT 1 FROM ratings WHERE film_id = $1', [filmA.id]))).toHaveLength(0)
     expect((await api().get('/api/notifications').set(a.auth)).body.filter(fromBen)).toEqual([])
 
-    // Only the person who blocked can see it.
+    // The person who blocked can still open the profile, to unblock. The other can't.
     expect((await api().get(`/api/users/${b.id}`).set(a.auth)).body.isBlocked).toBe(true)
-    expect((await api().get(`/api/users/${a.id}`).set(b.auth)).body.isBlocked).toBe(false)
+    await api().get(`/api/users/${a.id}`).set(b.auth).expect(404)
+    expect(idsOf((await api().get('/api/discover/filmmakers').set(b.auth)).body)).not.toContain(a.id)
     expect((await api().get('/api/users/me/blocks').set(a.auth)).body).toMatchObject([{ id: b.id, name: 'Ben' }])
 
     await api().delete(`/api/users/${b.id}/block`).set(a.auth).expect(200)
     await api().post(`/api/cima/request/${a.id}`).set(b.auth).expect(201)
+    await api().get(`/api/films/${filmA.id}`).set(b.auth).expect(200)
   })
 })

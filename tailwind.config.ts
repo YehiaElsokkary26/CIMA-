@@ -82,7 +82,6 @@ const config: Config = {
       fontFamily: {
         sans:    ['Archivo', 'Arial', 'system-ui', 'sans-serif'],
         display: ['Archivo', 'Arial Narrow', 'Arial', 'sans-serif'],
-        mono:    ['"IBM Plex Mono"', 'ui-monospace', 'Consolas', 'monospace'],
         arabic:  ['"IBM Plex Sans Arabic"', 'Tahoma', 'sans-serif'],
         poster:  ['Lalezar', '"IBM Plex Sans Arabic"', 'sans-serif'],
       },

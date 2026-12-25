@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Bell, LogOut, Moon, Settings, Sun, User } from 'lucide-react'
+import { Bell, LogOut, Moon, Settings, Sun, User, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useAuth } from '@/hooks/useAuth'
@@ -21,6 +21,7 @@ export default function Sidebar() {
 
   const links = [
     ...mainNav(user?.role === 'filmmaker'),
+    { to: '/crew', label: 'Crew', icon: Users },
     { to: '/notifications', label: 'Notifications', icon: Bell },
     { to: '/profile/me', label: 'Profile', icon: User },
     { to: '/settings', label: 'Settings', icon: Settings },
@@ -45,7 +46,7 @@ export default function Sidebar() {
               aria-current={active ? 'page' : undefined}
               aria-label={link.to === '/notifications' ? notificationsLabel(unread) : undefined}
               className={cn(
-                'flex items-center gap-3 px-5 min-h-[46px] k-label text-[11.5px] font-semibold border-y border-transparent',
+                'flex items-center gap-3 px-5 min-h-[46px] k-label text-[15px] font-semibold border-y border-transparent',
                 isUpload
                   ? 'mx-4 my-2 px-3 bg-k-red text-k-paper hover:brightness-110'
                   : active
@@ -67,14 +68,14 @@ export default function Sidebar() {
             <Avatar name={user.name} src={user.avatarUrl} size="sm" />
             <div className="min-w-0">
               <p className="text-[13px] font-bold truncate">{user.name}</p>
-              <p className="k-label text-[9.5px] text-muted-foreground">{user.role}</p>
+              <p className="k-label capitalize text-[11.5px] text-muted-foreground">{user.role}</p>
             </div>
           </div>
         )}
         <button
           type="button"
           onClick={toggleDarkMode}
-          className="flex items-center gap-2.5 min-h-[40px] k-label text-[10.5px] hover:text-hot"
+          className="flex items-center gap-2.5 min-h-[40px] k-label text-[12.5px] hover:text-hot"
         >
           {isDarkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           {isDarkMode ? 'Newsprint theme' : 'Screening room theme'}
@@ -82,7 +83,7 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={() => logout()}
-          className="flex items-center gap-2.5 min-h-[40px] k-label text-[10.5px] hover:text-hot"
+          className="flex items-center gap-2.5 min-h-[40px] k-label text-[12.5px] hover:text-hot"
         >
           <LogOut size={15} aria-hidden="true" />
           Sign out

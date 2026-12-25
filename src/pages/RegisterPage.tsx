@@ -6,6 +6,9 @@ import { cn } from '@/lib/utils'
 import type { UserRole } from '@/types'
 import AuthFrame, { FormError } from '@/components/klaket/AuthFrame'
 import { Clap } from '@/components/klaket/primitives'
+import GoogleButton from '@/components/klaket/GoogleButton'
+import LocalInbox from '@/components/klaket/LocalInbox'
+import { authErrorMessage, localInbox } from '@/lib/authErrors'
 import Input from '@/components/ui/Input'
 
 const ROLES: { role: UserRole; label: string; desc: string; icon: typeof Camera }[] = [
@@ -45,42 +48,39 @@ export default function RegisterPage() {
         setError(err.message)
         return
       }
-      const msg = err instanceof Error ? err.message : ''
-      setError(
-        /fetch|network|failed/i.test(msg)
-          ? 'Can’t reach Klaket right now. Check your connection and try again.'
-          : msg || 'Couldn’t create your account. Try again.',
-      )
+      setError(authErrorMessage(err, 'Couldn’t create your account. Try again.'))
     }
   }
 
   const resend = async () => {
     if (!sentTo) return
     setResent(false)
+    setError('')
     try {
       await resendConfirmation.mutateAsync(sentTo)
       setResent(true)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Couldn’t resend the email. Try again in a minute.')
+      setError(authErrorMessage(err, 'Couldn’t resend the email. Try again in a minute.'))
     }
   }
 
   if (sentTo) {
     return (
-      <AuthFrame mode="up" eyebrow="Take 01 · Almost rolling" heading="Check your inbox.">
+      <AuthFrame mode="up" eyebrow="Take 01 · Almost rolling" heading={localInbox ? 'Confirm your email.' : 'Check your inbox.'}>
         <section className="flex flex-col gap-3.5 pt-5" aria-live="polite">
-          <div className="border-[1.5px] border-foreground bg-card">
+          <LocalInbox />
+          {!localInbox && <div className="border-[1.5px] border-foreground bg-card">
             <Clap variant="live" className="h-2.5" />
             <div className="p-3.5 flex flex-col gap-2">
-              <span className="k-label text-[10.5px] font-semibold">Confirmation sent</span>
+              <span className="k-label text-[12.5px] font-semibold">Confirmation sent</span>
               <p className="text-[15px]">
-                We sent a link to <b className="break-all">{sentTo}</b>. Click it to confirm your account, then sign in.
+                We sent a link to <b className="break-all">{sentTo}</b>. Click it to confirm your account and you’ll be signed in.
               </p>
               <p className="text-[13px] text-muted-foreground">It can take a minute. Check your spam folder if you don’t see it.</p>
             </div>
-          </div>
+          </div>}
           {error && <FormError message={error} />}
-          {resent && <p className="k-label text-[10.5px] text-secondary dark:text-k-mustard font-semibold" role="status">✓ Sent again</p>}
+          {resent && <p className="k-label text-[12.5px] text-secondary dark:text-k-mustard font-semibold" role="status">✓ Sent again</p>}
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -94,7 +94,7 @@ export default function RegisterPage() {
               GO TO SIGN IN
             </Link>
           </div>
-          <button type="button" onClick={() => setSentTo(null)} className="k-label text-[10.5px] underline underline-offset-4 self-start min-h-[36px]">
+          <button type="button" onClick={() => setSentTo(null)} className="k-label text-[12.5px] underline underline-offset-4 self-start min-h-[36px]">
             Use a different email
           </button>
         </section>
@@ -116,12 +116,13 @@ export default function RegisterPage() {
             <span aria-hidden="true">→</span>
           </Link>
         )}
+        <GoogleButton onError={setError} />
         <Input label="Name on your credits" autoComplete="name" placeholder="e.g. Hana Bakkali" value={name} onChange={(e) => setName(e.target.value)} required />
         <Input label="Email" type="email" autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Input label="Password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="k-label text-[10.5px] font-semibold mb-1">Which side of the camera?</legend>
+          <legend className="k-label text-[12.5px] font-semibold mb-1">Which side of the camera?</legend>
           <div role="radiogroup" aria-label="Your role" className="grid grid-cols-2 gap-2">
             {ROLES.map(({ role: r, label, desc, icon: Icon }) => {
               const on = role === r

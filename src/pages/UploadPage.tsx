@@ -1,24 +1,19 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Clapperboard, ImagePlus, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Clapperboard, ImagePlus, X } from 'lucide-react'
 import { useUploadFilm } from '@/hooks/useFilms'
 import { GENRES, cn } from '@/lib/utils'
 import { CREW_ROLES } from '@/lib/crewRoles'
 import { posterColors, weekNumber } from '@/lib/klaket'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
-import { uploadLimitMB } from '@/lib/storage'
+import { fileSize, tooBigMessage, uploadLimitMB } from '@/lib/storage'
+import { LookFields, TrailerField } from '@/components/explore/ClipFields'
 import { Clap } from '@/components/klaket/primitives'
 import { FilmStill } from '@/components/klaket/FilmCards'
 import Input from '@/components/ui/Input'
 
 const STEPS = ['Slate it', 'Cut it', 'Release'] as const
-
-function fileSize(bytes: number) {
-  // Same units as the upload limit (1 MB = 1024 × 1024 bytes), so “52 MB” never passes a 50 MB limit.
-  const MB = 1024 * 1024
-  return bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / MB))} MB`
-}
 
 export default function UploadPage() {
   const navigate = useNavigate()
@@ -52,23 +47,26 @@ export default function UploadPage() {
   const [thumbPreview, setThumbPreview] = useState<string | null>(null)
   const [trailerFile, setTrailerFile] = useState<File | null>(null)
   const [trailerPreview, setTrailerPreview] = useState<string | null>(null)
-  const trailerInput = useRef<HTMLInputElement>(null)
+  const [clipStart, setClipStart] = useState(0)
+  const [looks, setLooks] = useState<string[]>([])
+  const [shotNote, setShotNote] = useState('')
 
   const toggleGenre = (g: string) =>
     setGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]))
 
-  // Say "too big" when the file is picked, not after a long upload.
-  const fitsLimit = (f: File, bucket: string, input: HTMLInputElement) => {
-    const mb = uploadLimitMB(bucket)
-    if (f.size <= mb * 1024 * 1024) return true
-    toast.error(`That file is ${fileSize(f.size)}. The upload limit is ${mb} MB. Export a smaller version and try again.`)
-    input.value = ''
-    return false
+  const fitsLimit = (f: File, bucket: string) => {
+    const problem = tooBigMessage(f, bucket)
+    if (problem) toast.error(problem)
+    return !problem
   }
 
   const pickVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
-    if (!f || !fitsLimit(f, 'films', e.target)) return
+    if (!f) return
+    if (!fitsLimit(f, 'films')) {
+      e.target.value = ''
+      return
+    }
     setVideoFile(f)
     // Fill in the runtime from the file if it wasn't typed in.
     if (!runtime) {
@@ -91,18 +89,18 @@ export default function UploadPage() {
     setThumbPreview(URL.createObjectURL(f))
   }
 
-  const pickTrailer = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    if (!f || !fitsLimit(f, 'trailers', e.target)) return
+  const pickTrailer = (f: File) => {
+    if (!fitsLimit(f, 'trailers')) return
+    if (trailerPreview) URL.revokeObjectURL(trailerPreview)
     setTrailerFile(f)
     setTrailerPreview(URL.createObjectURL(f))
+    setClipStart(0)
   }
 
   const removeTrailer = () => {
     if (trailerPreview) URL.revokeObjectURL(trailerPreview)
     setTrailerFile(null)
     setTrailerPreview(null)
-    if (trailerInput.current) trailerInput.current.value = ''
   }
 
   const release = async () => {
@@ -119,6 +117,9 @@ export default function UploadPage() {
         year: yearValue,
         uploaderId: user.id,
         uploaderRole: uploaderRole || undefined,
+        clipStart: trailerFile ? clipStart : undefined,
+        looks,
+        shotNote: shotNote.trim() || undefined,
         onProgress: (value, status) => setProgress({ value, status }),
       })
       toast.success(`Released. ${title.trim()} is in the week ${weekNumber()} slate.`)
@@ -153,7 +154,7 @@ export default function UploadPage() {
           >
             {step === 0 ? <X size={20} aria-hidden="true" /> : <ArrowLeft size={20} aria-hidden="true" />}
           </button>
-          <span className="k-label text-[11px] font-semibold">New film · Step {step + 1} of {STEPS.length}</span>
+          <span className="k-label text-[13px] font-semibold">New film · Step {step + 1} of {STEPS.length}</span>
           <span className="w-11" />
         </header>
 
@@ -169,7 +170,7 @@ export default function UploadPage() {
                 i === step && 'bg-k-red text-k-paper',
               )}
             >
-              <span className={cn('k-label text-[9px]', i <= step && 'text-k-mustard')}>
+              <span className={cn('k-label text-[11px]', i <= step && 'text-k-mustard')}>
                 {String(i + 1).padStart(2, '0')}
                 {i < step ? ' ✓' : ''}
               </span>
@@ -187,9 +188,9 @@ export default function UploadPage() {
             <div className="slate-cell">Roll<b className="text-k-mustard">{user?.school ?? year}</b></div>
           </div>
           <div className="px-3 py-2.5">
-            <span className="k-label text-[9px] text-k-sand">Prod. title</span>
+            <span className="k-label text-[11px] text-k-sand">Prod. title</span>
             <p className="k-display text-[24px] uppercase break-words">{title || 'Untitled'}</p>
-            {uploaderRole && <span className="k-label text-[9.5px] text-k-sand">{uploaderRole} · {user?.name}</span>}
+            {uploaderRole && <span className="k-label text-[11.5px] text-k-sand">{uploaderRole} · {user?.name}</span>}
           </div>
         </section>
 
@@ -197,7 +198,7 @@ export default function UploadPage() {
           <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
             <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Salt and Iron" required maxLength={80} />
             <fieldset className="flex flex-col gap-2">
-              <legend className="k-label text-[10.5px] font-semibold mb-2">
+              <legend className="k-label text-[12.5px] font-semibold mb-2">
                 Scene (genre) <span className="text-hot" aria-hidden="true">*</span>
               </legend>
               <div className="flex flex-wrap gap-1.5">
@@ -208,7 +209,7 @@ export default function UploadPage() {
                     aria-pressed={genres.includes(g)}
                     onClick={() => toggleGenre(g)}
                     className={cn(
-                      'k-label text-[11px] font-semibold px-3 min-h-[38px] border-[1.5px] border-foreground press',
+                      'k-label text-[13px] font-semibold px-3 min-h-[38px] border-[1.5px] border-foreground press',
                       genres.includes(g) ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                     )}
                   >
@@ -229,14 +230,14 @@ export default function UploadPage() {
               <Input label="Runtime (minutes)" type="number" inputMode="numeric" value={runtime} onChange={(e) => setRuntime(e.target.value)} min={1} placeholder="e.g. 12" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="uploader-role" className="k-label text-[10.5px] font-semibold">Your credit on this film</label>
+              <label htmlFor="uploader-role" className="k-label text-[12.5px] font-semibold">Your credit on this film</label>
               <select id="uploader-role" value={uploaderRole} onChange={(e) => setUploaderRole(e.target.value)} className="input-k">
                 <option value="">Choose a role (optional)</option>
                 {CREW_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="synopsis" className="k-label text-[10.5px] font-semibold">Synopsis</label>
+              <label htmlFor="synopsis" className="k-label text-[12.5px] font-semibold">Synopsis</label>
               <textarea
                 id="synopsis"
                 value={description}
@@ -246,7 +247,7 @@ export default function UploadPage() {
                 placeholder="One or two sentences: who, where, what’s at stake."
                 className="input-k py-3 resize-none leading-relaxed"
               />
-              <span className="k-label text-[9.5px] text-muted-foreground self-end">{description.length}/600</span>
+              <span className="k-label text-[11.5px] text-muted-foreground self-end">{description.length}/600</span>
             </div>
           </form>
         )}
@@ -260,19 +261,19 @@ export default function UploadPage() {
             >
               <Clapperboard size={28} aria-hidden="true" />
               <b className="text-[15px]">{videoFile ? 'Replace video file' : 'Choose a video file'}</b>
-              <span className="k-label text-[10px] text-muted-foreground">MP4, MOV or WebM · up to {uploadLimitMB('films')} MB</span>
+              <span className="k-label text-[12px] text-muted-foreground">MP4, MOV or WebM · up to {uploadLimitMB('films')} MB</span>
               <input id="video-file" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" onChange={pickVideo} className="sr-only" />
             </label>
             {videoFile && (
               <div className="border-[1.5px] border-foreground bg-card px-3 py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <b className="text-[14px] block truncate">{videoFile.name}</b>
-                  <span className="k-label text-[9.5px] text-muted-foreground">
+                  <span className="k-label text-[11.5px] text-muted-foreground">
                     {fileSize(videoFile.size)}
                     {runtime ? ` · ${runtime} min` : ''}
                   </span>
                 </div>
-                <span className="k-label text-[10px] font-semibold text-secondary dark:text-k-mustard shrink-0">✓ Ready</span>
+                <span className="k-label text-[12px] font-semibold text-secondary dark:text-k-mustard shrink-0">✓ Ready</span>
               </div>
             )}
 
@@ -291,7 +292,7 @@ export default function UploadPage() {
                 </p>
                 <label
                   htmlFor="thumb-file"
-                  className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot"
+                  className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot"
                 >
                   <ImagePlus size={15} aria-hidden="true" />
                   {thumbFile ? 'Change image' : 'Add image'}
@@ -300,26 +301,9 @@ export default function UploadPage() {
               </div>
             </div>
 
-            <div className="border-t border-rule pt-4 flex flex-col gap-2">
-              <b className="text-[15px]">Trailer (optional)</b>
-              <p className="text-[13px] text-muted-foreground">A short clip that plays when people preview your film.</p>
-              {trailerFile ? (
-                <div className="flex items-center gap-3 border-[1.5px] border-foreground p-2">
-                  {trailerPreview && <video src={trailerPreview} muted className="w-24 aspect-video object-cover bg-black" />}
-                  <span className="text-[13px] truncate flex-1 min-w-0">{trailerFile.name}</span>
-                  <button type="button" onClick={removeTrailer} aria-label="Remove trailer" className="w-11 h-11 flex items-center justify-center hover:text-hot">
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              ) : (
-                <label
-                  htmlFor="trailer-file"
-                  className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot"
-                >
-                  Add trailer
-                  <input id="trailer-file" ref={trailerInput} type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" onChange={pickTrailer} className="sr-only" />
-                </label>
-              )}
+            <div className="border-t border-rule pt-4 flex flex-col gap-6">
+              <TrailerField src={trailerPreview} clipStart={clipStart} onClipStart={setClipStart} onPick={pickTrailer} onRemove={removeTrailer} />
+              <LookFields looks={looks} onLooks={setLooks} shotNote={shotNote} onShotNote={setShotNote} />
             </div>
           </div>
         )}
@@ -336,9 +320,9 @@ export default function UploadPage() {
                 )}
               </div>
               <div className="p-3 flex flex-col gap-1 min-w-0">
-                <span className="k-label text-[9.5px]" style={{ color: c.title }}>Your afeesh</span>
+                <span className="k-label text-[11.5px]" style={{ color: c.title }}>Your afeesh</span>
                 <b className="k-display text-[20px] uppercase break-words">{title}</b>
-                <span className="k-label text-[9.5px] mt-auto leading-relaxed">
+                <span className="k-label text-[11.5px] mt-auto leading-relaxed">
                   {genres.join(' · ')}
                   <br />
                   {uploaderRole || 'Dir.'} {user?.name}
@@ -349,7 +333,8 @@ export default function UploadPage() {
             <ul className="border-[1.5px] border-foreground bg-field text-[14px]">
               <li className="flex justify-between gap-3 px-3 py-2.5 border-b border-rule"><span>Enters the vote</span><b>Week {weekNumber()}</b></li>
               <li className="flex justify-between gap-3 px-3 py-2.5 border-b border-rule"><span>Video</span><b className="truncate max-w-[60%]">{videoFile?.name}</b></li>
-              <li className="flex justify-between gap-3 px-3 py-2.5"><span>Trailer</span><b>{trailerFile ? 'Added' : 'None'}</b></li>
+              <li className="flex justify-between gap-3 px-3 py-2.5 border-b border-rule"><span>Trailer</span><b>{trailerFile ? 'Added' : 'None'}</b></li>
+              <li className="flex justify-between gap-3 px-3 py-2.5"><span>Look</span><b className="text-end">{looks.join(', ') || 'None'}</b></li>
             </ul>
             {uploadFilm.isPending && (
               <div className="flex flex-col gap-1.5" aria-live="polite">
@@ -363,14 +348,14 @@ export default function UploadPage() {
                 >
                   <div className="h-full bg-k-red transition-all" style={{ width: `${progress.value}%` }} />
                 </div>
-                <span className="k-label text-[10.5px] text-muted-foreground">{progress.status} · {progress.value}%</span>
+                <span className="k-label text-[12.5px] text-muted-foreground">{progress.status} · {progress.value}%</span>
               </div>
             )}
           </div>
         )}
 
         <div className="flex flex-col gap-1.5 pt-2 pb-4">
-          {!canNext && blocker && <span className="k-label text-[10.5px] text-muted-foreground">{blocker}</span>}
+          {!canNext && blocker && <span className="k-label text-[12.5px] text-muted-foreground">{blocker}</span>}
           {step < 2 ? (
             <button
               type="button"
@@ -391,7 +376,7 @@ export default function UploadPage() {
               style={{ fontStretch: '120%' }}
             >
               <span>{uploadFilm.isPending ? 'RELEASING…' : 'RELEASE IT'}</span>
-              <span className="k-label text-[11px] font-normal text-k-mustard">Rolling · Take 1</span>
+              <span className="k-label text-[13px] font-normal text-k-mustard">Rolling · Take 1</span>
             </button>
           )}
         </div>
