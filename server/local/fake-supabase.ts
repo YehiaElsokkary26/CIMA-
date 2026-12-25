@@ -462,7 +462,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
       fs.mkdirSync(path.dirname(file), { recursive: true })
       fs.writeFileSync(file, data)
       // Supabase lists every file in storage.objects; the daily cleanup reads it.
-      await db.query('INSERT INTO storage.objects (bucket_id, name) VALUES ($1, $2)', [bucket, objectPath])
+      await db.query('INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ($1, $2, $3)', [bucket, objectPath, { size: data.length }])
       return send(res, 200, { Key: `${bucket}/${objectPath}`, Id: crypto.randomUUID() })
     }
 

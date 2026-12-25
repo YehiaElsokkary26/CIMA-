@@ -88,13 +88,9 @@ npm install
 cd server && npm install && cd ..
 ```
 
-### 5. Seed Demo Data (optional, never on a live project)
+### 5. Demo Data (local copy only)
 
-Populates 8 demo users, 7 films, ratings, reviews, and notifications:
-
-```bash
-cd server && npm run seed
-```
+`npm run dev:local` runs Klaket with its own database on your computer and fills it with 8 demo users, 7 films, ratings, reviews, and notifications. The demo accounts' password is public, so `npm run seed` refuses to write to a hosted project.
 
 Demo credentials:
 | Email | Password | Role |

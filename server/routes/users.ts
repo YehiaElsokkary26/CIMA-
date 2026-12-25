@@ -3,7 +3,7 @@ import { query, supabaseAdmin, transaction } from '../db'
 import { authMiddleware, optionalAuth, AuthRequest } from '../middleware/auth'
 import { validate, validUuid, updateUserSchema, roleChangeSchema, deleteAccountSchema } from '../lib/validators'
 import { AppError, notFound } from '../lib/errors'
-import { removeAllFilesOf } from '../lib/storage'
+import { isOwnFile, isUploaded, removeAllFilesOf } from '../lib/storage'
 import { listFilms } from '../lib/films'
 
 const router = Router()
@@ -121,6 +121,25 @@ router.patch('/me', authMiddleware, validate(updateUserSchema), async (req: Auth
     avatarUrl, bannerUrl, favoriteGenres, crewRoles,
   } = req.body
   try {
+    // A new picture must be one you uploaded here: an address on another site
+    // could log everyone who looks at your profile.
+    if (avatarUrl || bannerUrl) {
+      const now = (await query<{ avatar_url: string | null; banner_url: string | null }>(
+        'SELECT avatar_url, banner_url FROM profiles WHERE id = $1', [req.userId]
+      )).rows[0]
+      const errors: Record<string, string[]> = {}
+      for (const [field, url, current, bucket] of [
+        ['avatarUrl', avatarUrl, now?.avatar_url, 'avatars'],
+        ['bannerUrl', bannerUrl, now?.banner_url, 'banners'],
+      ] as const) {
+        if (!url || url === current) continue
+        if (!isOwnFile(url, bucket, req.userId!) || !(await isUploaded(url))) errors[field] = ['Upload the picture to Klaket first.']
+      }
+      if (Object.keys(errors).length) {
+        res.status(422).json({ message: 'Validation error', code: 'NOT_YOUR_FILE', errors })
+        return
+      }
+    }
     const result = await query(
       `UPDATE profiles SET
          name                      = COALESCE($1, name),

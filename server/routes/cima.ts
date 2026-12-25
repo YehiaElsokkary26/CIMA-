@@ -9,8 +9,11 @@ import { validUuid } from '../lib/validators'
 import { notFound, conflict, AppError } from '../lib/errors'
 import { createNotification } from '../lib/notify'
 import { assertNotBlocked } from '../lib/moderation'
+import { perPerson } from '../lib/limits'
 
 const router = Router()
+
+const requestLimit = perPerson(20, 24 * 60, 'That’s a lot of call sheets for one day. Try again tomorrow.')
 
 // Emails are never included here: crew lists and requests only need public profile fields.
 const PUBLIC_PROFILE = `p.id AS uid, p.name, p.role, p.bio, p.school, p.city,
@@ -75,7 +78,7 @@ router.get('/mine', authMiddleware, async (req: AuthRequest, res: Response, next
 })
 
 // ---- POST /api/cima/request/:targetUserId -----------------------------------
-router.post('/request/:targetUserId', validUuid('targetUserId'), authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.post('/request/:targetUserId', validUuid('targetUserId'), authMiddleware, requestLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const targetUserId = req.params.targetUserId as string
   if (targetUserId === req.userId) {
     next(new AppError('You can’t send a call sheet to yourself', 400, 'SELF_REQUEST')); return

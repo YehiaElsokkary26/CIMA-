@@ -14,6 +14,9 @@ const router = Router()
 
 const filmLimit = perPerson(20, 60, 'You’ve released a lot of films in the last hour. Take a break and try again later.')
 const noteLimit = perPerson(30, 10, 'That’s a lot of notes at once. Try again in a few minutes.')
+const ratingLimit = perPerson(120, 10, 'That’s a lot of ratings at once. Try again in a few minutes.')
+const saveLimit = perPerson(120, 10, 'That’s a lot of saving at once. Try again in a few minutes.')
+const FILMS_PER_PERSON = 50
 
 /** Voting waits this long after sign-up, so new accounts can't be made just to swing a vote. */
 const VOTE_AFTER_HOURS = 24
@@ -151,6 +154,10 @@ router.post('/', authMiddleware, isFilmmaker, validate(createFilmSchema), filmLi
       res.status(422).json({ message: 'Validation error', code: 'NOT_YOUR_FILE', errors })
       return
     }
+    const released = await query<{ c: number }>('SELECT COUNT(*)::int AS c FROM films WHERE uploader_id = $1', [req.userId])
+    if ((released.rows[0]?.c ?? 0) >= FILMS_PER_PERSON) {
+      throw new AppError(`You’ve reached the limit of ${FILMS_PER_PERSON} films. Delete one to release another.`, 409, 'FILM_LIMIT')
+    }
     for (const [field, url] of Object.entries({ videoUrl, thumbnailUrl, trailerUrl })) {
       if (url && !(await isUploaded(url))) errors[field] = ['That file isn’t uploaded yet. Try the upload again.']
     }
@@ -209,7 +216,7 @@ router.post('/:id/vote', validUuid('id'), authMiddleware, async (req: AuthReques
 })
 
 // ---- PUT / DELETE /api/films/:id/save  (watchlist; both are safe to repeat) --
-router.put('/:id/save', validUuid('id'), authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.put('/:id/save', validUuid('id'), authMiddleware, saveLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const filmRes = await query(`SELECT id FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
@@ -222,7 +229,7 @@ router.put('/:id/save', validUuid('id'), authMiddleware, async (req: AuthRequest
   } catch (err) { next(err) }
 })
 
-router.delete('/:id/save', validUuid('id'), authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.delete('/:id/save', validUuid('id'), authMiddleware, saveLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     await query('DELETE FROM saved_films WHERE user_id = $1 AND film_id = $2', [req.userId, req.params.id])
     res.json({ saved: false })
@@ -230,30 +237,29 @@ router.delete('/:id/save', validUuid('id'), authMiddleware, async (req: AuthRequ
 })
 
 // ---- POST /api/films/:id/rate -----------------------------------------------
-router.post('/:id/rate', validUuid('id'), authMiddleware, validate(rateFilmSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.post('/:id/rate', validUuid('id'), authMiddleware, validate(rateFilmSchema), ratingLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const { rating } = req.body
   try {
     const filmRes = await query(`SELECT uploader_id, title FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
     const film = filmRes.rows[0]
+    if (film.uploader_id === req.userId) throw new AppError('You can’t rate your own film', 403, 'OWN_FILM')
 
     const saved = await query<{ is_new: boolean }>(SAVE_RATING, [req.params.id, req.userId, rating])
 
-    if (film.uploader_id !== req.userId) {
-      const fromRes = await query('SELECT name FROM profiles WHERE id = $1', [req.userId])
-      const message = `${fromRes.rows[0]?.name ?? 'Someone'} rated "${film.title}" ${rating} star${rating !== 1 ? 's' : ''}`
-      if (saved.rows[0]?.is_new) {
-        await createNotification({
-          userId: film.uploader_id, type: 'rating', message, fromUserId: req.userId, filmId: req.params.id as string,
-        })
-      } else {
-        // Changed their mind: correct the notification if it's still unread, don't send another.
-        await query(
-          `UPDATE notifications SET message = $1
-           WHERE user_id = $2 AND from_user_id = $3 AND film_id = $4 AND type = 'rating' AND is_read = FALSE`,
-          [message, film.uploader_id, req.userId, req.params.id]
-        )
-      }
+    const fromRes = await query('SELECT name FROM profiles WHERE id = $1', [req.userId])
+    const message = `${fromRes.rows[0]?.name ?? 'Someone'} rated "${film.title}" ${rating} star${rating !== 1 ? 's' : ''}`
+    if (saved.rows[0]?.is_new) {
+      await createNotification({
+        userId: film.uploader_id, type: 'rating', message, fromUserId: req.userId, filmId: req.params.id as string,
+      })
+    } else {
+      // Changed their mind: correct the notification if it's still unread, don't send another.
+      await query(
+        `UPDATE notifications SET message = $1
+         WHERE user_id = $2 AND from_user_id = $3 AND film_id = $4 AND type = 'rating' AND is_read = FALSE`,
+        [message, film.uploader_id, req.userId, req.params.id]
+      )
     }
 
     res.json({ ok: true })
@@ -302,6 +308,8 @@ router.post('/:id/review', validUuid('id'), authMiddleware, validate(addReviewSc
     const filmRes = await query(`SELECT uploader_id, title FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
     const film = filmRes.rows[0]
+    // Your own film takes your notes but not your stars.
+    const stars: number | null = film.uploader_id === req.userId ? null : rating ?? null
 
     // The note and its stars are saved together or not at all.
     const rv = await transaction(async (client) => {
@@ -316,10 +324,10 @@ router.post('/:id/review', validUuid('id'), authMiddleware, validate(addReviewSc
         `INSERT INTO reviews (film_id, user_id, rating, body)
          VALUES ($1,$2,$3,$4)
          RETURNING *`,
-        [req.params.id, req.userId, rating ?? null, body]
+        [req.params.id, req.userId, stars, body]
       )
       // A note can come without stars; then your rating stays as it was.
-      if (rating) await client.query(SAVE_RATING, [req.params.id, req.userId, rating])
+      if (stars) await client.query(SAVE_RATING, [req.params.id, req.userId, stars])
       return result.rows[0]
     })
 
@@ -423,14 +431,15 @@ router.patch('/:id/reviews/:reviewId', validUuid('id', 'reviewId'), authMiddlewa
       const result = await client.query(
         `UPDATE reviews SET
            body       = $1,
-           rating     = CASE WHEN $2::boolean THEN $3::smallint ELSE rating END,
+           rating     = CASE WHEN EXISTS (SELECT 1 FROM films WHERE id = $5 AND uploader_id = $6) THEN NULL
+                             WHEN $2::boolean THEN $3::smallint ELSE rating END,
            updated_at = NOW()
          WHERE id = $4 AND film_id = $5 AND user_id = $6
          RETURNING id, film_id, user_id, rating, body, created_at`,
         [body, rating !== undefined, rating ?? null, req.params.reviewId, req.params.id, req.userId]
       )
       if (!result.rowCount) throw notFound('Note')
-      if (rating) await client.query(SAVE_RATING, [req.params.id, req.userId, rating])
+      if (rating && result.rows[0].rating) await client.query(SAVE_RATING, [req.params.id, req.userId, rating])
       return result.rows[0]
     })
     res.json({ id: rv.id, filmId: rv.film_id, userId: rv.user_id, rating: rv.rating, body: rv.body, createdAt: rv.created_at })

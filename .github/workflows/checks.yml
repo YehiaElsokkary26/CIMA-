@@ -1,0 +1,43 @@
+# Runs on every pull request and on master: type checks, both test sets and the
+# production build. Uses no secrets and touches no Supabase project: the tests
+# start their own throwaway Postgres.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22 # the version render.yaml deploys with
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      # The same installs Render does.
+      - run: npm ci --include=dev --ignore-scripts
+      - run: npm --prefix server ci --include=dev
+      - name: Type check the API
+        run: npm --prefix server run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Database tests
+        run: npm --prefix server run test:integration
+      - name: Build the website and the API
+        run: npm run build:all
