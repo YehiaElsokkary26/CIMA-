@@ -89,6 +89,7 @@ async function main() {
   const c = new Client({ connectionString: DATABASE_URL })
   await c.connect()
   await c.query('ALTER TABLE storage.objects ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now()')
+  await c.query('ALTER TABLE storage.objects ADD COLUMN IF NOT EXISTS metadata jsonb')
   for (const name of await runMigrations(c)) console.log(`[local] database updated: ${name}`)
   await c.end()
 

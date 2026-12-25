@@ -17,6 +17,11 @@ async function removeOldNotifications(): Promise<number> {
   return r.rowCount ?? 0
 }
 
+/** An address on another site can't be pointing at one of our files. */
+function isOurs(url: string): boolean {
+  try { return new URL(url).origin === new URL(process.env.SUPABASE_URL!).origin } catch { return false }
+}
+
 /**
  * Deleted files can't be brought back (Supabase backups leave them out), so this
  * stops whenever something looks wrong, such as a database restored from an
@@ -39,7 +44,7 @@ async function removeUnusedFiles(): Promise<number> {
   for (const { url } of urls) {
     const ref = storagePathFromUrl(url)
     if (ref) used.add(`${ref.bucket}/${ref.path}`)
-    else if (url.includes('/storage/v1/')) {
+    else if (url.includes('/storage/v1/') && isOurs(url)) {
       console.warn('[cleanup] skipped files: a saved file address has an unknown format')
       return 0
     }

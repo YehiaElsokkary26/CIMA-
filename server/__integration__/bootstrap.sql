@@ -27,6 +27,7 @@ CREATE TABLE storage.objects (
   bucket_id text REFERENCES storage.buckets(id),
   name text NOT NULL,
   owner uuid,
+  metadata jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;

@@ -96,6 +96,9 @@ adminRouter.get('/reports', async (_req: AuthRequest, res: Response, next: NextF
   } catch (err) { next(err) }
 })
 
+/** Who decided what, kept even after the report or the account is gone. */
+const AUDIT_SQL = 'INSERT INTO audit_log (actor_id, action, target_type, target_id) VALUES ($1,$2,$3,$4)'
+
 const BAN_FOREVER = '876000h' // Supabase has no "forever"; this is 100 years.
 
 /**
@@ -149,6 +152,7 @@ adminRouter.post('/resolve', validate(resolveReportSchema), async (req: AuthRequ
          WHERE target_type = $3 AND target_id = $4 AND status = 'open'`,
         [status, req.userId, targetType, targetId]
       )
+      await client.query(AUDIT_SQL, [req.userId, action, targetType, targetId])
       return { gone, closed: r.rowCount }
     })
 
@@ -187,7 +191,10 @@ adminRouter.post('/users/:id/restore', validUuid('id'), async (req: AuthRequest,
     if (!found.rowCount) throw notFound('Suspended account')
     // Sign-in first: otherwise they'd look restored here but still be locked out.
     if (!(await setAuthBan(id, false))) throw new AppError('Couldn’t restore that account right now. Try again in a minute.', 502, 'RESTORE_FAILED')
-    await query(`UPDATE profiles SET suspended_at = NULL WHERE id = $1`, [id])
+    await transaction(async (client) => {
+      await client.query(`UPDATE profiles SET suspended_at = NULL WHERE id = $1`, [id])
+      await client.query(AUDIT_SQL, [req.userId, 'restore', 'user', id])
+    })
     res.json({ ok: true })
   } catch (err) { next(err) }
 })

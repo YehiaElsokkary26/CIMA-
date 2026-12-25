@@ -97,7 +97,7 @@ describe('daily cleanup', () => {
 
   it('touches no files when a saved address has an unknown format', async () => {
     await put('films', 'abandoned.mp4')
-    await sql('UPDATE profiles SET avatar_url = $1 WHERE id = $2', ['https://x.test/storage/v1/render/image/avatars/a.jpg', maker.id])
+    await sql('UPDATE profiles SET avatar_url = $1 WHERE id = $2', [`${process.env.SUPABASE_URL}/storage/v1/render/image/avatars/a.jpg`, maker.id])
     expect((await runCleanup())!.files).toBe(0)
   })
 

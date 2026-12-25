@@ -13,6 +13,7 @@
  */
 
 import { pool, supabaseAdmin } from './index'
+import { remoteSeedTarget } from './seedGuard'
 
 // ---- Demo user data ---------------------------------------------------------
 // Passwords are all "password" — never use this in production!
@@ -85,6 +86,11 @@ const FILMS_DATA = [
 // ---- Main seed function -----------------------------------------------------
 
 async function seed() {
+  const remote = remoteSeedTarget(process.env)
+  if (remote) {
+    throw new Error(`The demo seed only runs against a database on this computer, and ${remote} points somewhere else. Use "npm run dev:local".`)
+  }
+
   console.log('🌱  Seeding Klaket database via Supabase Admin…\n')
 
   // 1. Create / find users in Supabase Auth

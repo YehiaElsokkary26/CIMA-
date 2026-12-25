@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import dotenv from 'dotenv'
 import path from 'path'
 import fs from 'fs'
+import { dbConnection } from './connection'
 
 // Try multiple locations so the server works regardless of cwd
 const envCandidates = [
@@ -45,9 +46,7 @@ export const supabaseAdmin = createClient(
 // or the "Session" pooler (port 5432) for long-lived Node.js processes.
 
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  // DATABASE_SSL=false for a local Postgres (tests); Supabase needs SSL.
-  ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
+  ...dbConnection(process.env),
   max: 20,
   idleTimeoutMillis:    30_000,
   // The Supabase pooler can take several seconds to accept a new connection on

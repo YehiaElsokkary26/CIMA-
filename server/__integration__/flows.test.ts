@@ -186,13 +186,15 @@ describe('reviews, ratings and notifications', () => {
     expect((await sql('SELECT is_read FROM notifications WHERE id = $1', [notes[0].id]))[0].is_read).toBe(true)
   })
 
-  it('re-rating updates the one rating row; rating your own film sends nothing', async () => {
+  it('re-rating updates the one rating row; your own film can’t be rated', async () => {
     const fm = await filmmaker()
     const film = await makeFilm(fm)
-    await api().post(`/api/films/${film.id}/rate`).set(fm.auth).send({ rating: 5 }).expect(200)
-    await api().post(`/api/films/${film.id}/rate`).set(fm.auth).send({ rating: 3 }).expect(200)
-    expect(await sql('SELECT rating FROM ratings WHERE film_id = $1', [film.id])).toEqual([{ rating: 3 }])
+    await api().post(`/api/films/${film.id}/rate`).set(fm.auth).send({ rating: 5 }).expect(403)
     expect(await sql('SELECT 1 FROM notifications WHERE user_id = $1', [fm.id])).toHaveLength(0)
+    const fan = await viewer()
+    await api().post(`/api/films/${film.id}/rate`).set(fan.auth).send({ rating: 5 }).expect(200)
+    await api().post(`/api/films/${film.id}/rate`).set(fan.auth).send({ rating: 3 }).expect(200)
+    expect(await sql('SELECT rating FROM ratings WHERE film_id = $1', [film.id])).toEqual([{ rating: 3 }])
   })
 
   it('rejects out-of-range ratings', async () => {
