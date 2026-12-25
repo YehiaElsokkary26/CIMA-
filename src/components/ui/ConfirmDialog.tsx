@@ -51,7 +51,7 @@ export default function ConfirmDialog({
           <p id={`${id}-body`} className="text-[14px] text-muted-foreground">{body}</p>
           {requireWord && (
             <label className="flex flex-col gap-1.5 mt-1">
-              <span className="k-label text-[10.5px] font-semibold">Type {requireWord} to confirm</span>
+              <span className="k-label text-[12.5px] font-semibold">Type {requireWord} to confirm</span>
               <input
                 ref={inputRef}
                 value={typed}

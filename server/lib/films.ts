@@ -45,6 +45,9 @@ export function mapFilm(f: any) {
     trailerUrl:      f.trailer_url ?? undefined,
     aspectRatio:     f.aspect_ratio ?? undefined,
     uploaderRole:    f.uploader_role ?? undefined,
+    clipStart:       f.clip_start_sec ?? undefined,
+    looks:           f.look_tags ?? [],
+    shotNote:        f.shot_note ?? undefined,
     genre:           f.genre ?? [],
     runtime:         f.runtime_min ?? undefined,
     year:            f.release_year ?? undefined,
@@ -69,19 +72,25 @@ export function mapFilm(f: any) {
   }
 }
 
-export type FilmSort = 'newest' | 'top' | 'discussed' | 'votes'
+export type FilmSort = 'newest' | 'top' | 'discussed' | 'votes' | 'mix'
 
 export interface ListFilmsOptions {
   genre?: string
   sort?: FilmSort
   uploaderId?: string
   savedBy?: string
-  /** Who is looking: films by people they blocked are left out. */
+  /** Who is looking: films are left out when either person blocked the other. */
   viewerId?: string
   /** Search title, logline, genre and filmmaker name. */
   q?: string
   /** Only films released in the current voting week (UTC). */
   thisWeek?: boolean
+  /** Only films tagged with this look (see looks.ts). */
+  look?: string
+  /** Only films that have a trailer. */
+  hasTrailer?: boolean
+  /** For sort 'mix': the same seed gives the same order, so pages line up. */
+  seed?: string
   limit?: number
   offset?: number
 }
@@ -100,6 +109,8 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   if (opts.uploaderId) where.push(`f.uploader_id = ${add(opts.uploaderId)}`)
   if (opts.viewerId) where.push(notBlockedSql(add(opts.viewerId), 'f.uploader_id'))
   if (opts.thisWeek) where.push(`(f.created_at AT TIME ZONE 'UTC')::date >= ${VOTE_WEEK_SQL}`)
+  if (opts.look) where.push(`${add(opts.look)} = ANY(f.look_tags)`)
+  if (opts.hasTrailer) where.push('f.trailer_url IS NOT NULL')
   if (opts.q) {
     // Escape LIKE wildcards so "100%" is searched literally.
     const like = add(`%${opts.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
@@ -119,8 +130,19 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
     top:       'avg_rating DESC NULLS LAST, f.created_at DESC',
     discussed: 'rating_count DESC, f.created_at DESC',
     votes:     'votes DESC, f.created_at DESC',
+    mix:       '',
   }
-  sql += savedRef ? ' ORDER BY s.created_at DESC' : ` ORDER BY ${order[opts.sort ?? 'newest'] ?? order.newest}`
+  // Explore's fair mix: mostly chance, with a lift for films that have a
+  // trailer, are new, or that few people have voted on or rated yet.
+  if (opts.sort === 'mix' && !savedRef) {
+    order.mix = `(
+        ('x' || substr(md5(f.id::text || ${add(opts.seed ?? '')}), 1, 8))::bit(32)::bigint / 4294967296.0
+        + CASE WHEN f.trailer_url IS NOT NULL THEN 0.6 ELSE 0 END
+        + 0.4 * exp(-GREATEST(0, now()::date - f.created_at::date) / 14.0)
+        + 0.3 / (1 + COALESCE(r.rating_count, 0) + COALESCE(v.votes, 0))
+      ) DESC`
+  }
+  sql += savedRef ? ' ORDER BY s.created_at DESC' : ` ORDER BY ${order[opts.sort ?? 'newest'] || order.newest}`
   sql += ', f.id'
 
   const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? MAX_PAGE)), MAX_PAGE)
@@ -131,9 +153,43 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   return result.rows.map(mapFilm)
 }
 
-/** One film. Films by suspended accounts are hidden unless includeHidden (admins). */
-export async function getFilm(id: string, { includeHidden = false } = {}) {
-  const result = await query(`${FILM_SELECT} WHERE f.id = $1${includeHidden ? '' : ' AND p.suspended_at IS NULL'}`, [id])
+/** Earlier Films of the Week, newest first (this week's winner is GET /featured/week). */
+export async function listPastWinners(viewerId?: string, limit = 52) {
+  const params: unknown[] = [limit]
+  const notBlocked = viewerId ? `AND ${notBlockedSql(`$${params.push(viewerId)}`, 'f.uploader_id')}` : ''
+  // The week shown is the one the film held the title; its votes came the week before.
+  const won = await query<{ film_id: string; week_key: string; winning_votes: number }>(
+    `SELECT ff.film_id, to_char(ff.week_start, 'IYYY-"W"IW') AS week_key,
+            (SELECT COUNT(*)::int FROM votes v WHERE v.film_id = ff.film_id AND v.week_start = ff.week_start - 7) AS winning_votes
+     FROM   featured_films ff
+     JOIN   films f    ON f.id = ff.film_id
+     JOIN   profiles p ON p.id = f.uploader_id AND p.suspended_at IS NULL
+     WHERE  ff.week_start < ${VOTE_WEEK_SQL} ${notBlocked}
+     ORDER  BY ff.week_start DESC
+     LIMIT  $1`,
+    params
+  )
+  if (!won.rowCount) return []
+  const films = await query(`${FILM_SELECT} WHERE f.id = ANY($1)`, [[...new Set(won.rows.map((w) => w.film_id))]])
+  const byId = new Map(films.rows.map((f: any) => [f.id, mapFilm(f)]))
+  return won.rows.flatMap((w) => {
+    const film = byId.get(w.film_id)
+    return film ? [{ weekKey: w.week_key, winningVotes: w.winning_votes, film }] : []
+  })
+}
+
+/**
+ * One film. Films by suspended accounts, or by someone who blocked the viewer
+ * (or whom the viewer blocked), are hidden unless includeHidden (admins).
+ */
+export async function getFilm(id: string, { includeHidden = false, viewerId }: { includeHidden?: boolean; viewerId?: string } = {}) {
+  const params: unknown[] = [id]
+  let where = 'f.id = $1'
+  if (!includeHidden) {
+    where += ' AND p.suspended_at IS NULL'
+    if (viewerId) where += ` AND ${notBlockedSql(`$${params.push(viewerId)}`, 'f.uploader_id')}`
+  }
+  const result = await query(`${FILM_SELECT} WHERE ${where}`, params)
   return mapFilm(result.rows[0] ?? null)
 }
 

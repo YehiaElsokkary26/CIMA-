@@ -33,7 +33,7 @@ export const useAuthStore = create<AuthStore>()(
 
       setAuth: (token, user) => {
         localStorage.setItem('klaket_token', token)
-        const hasRole = !!user.role
+        const hasRole = !!user.role && !user.needsRole
         set({
           token,
           user,

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { Request, Response, NextFunction } from 'express'
+import { LOOKS, MAX_LOOKS } from './looks'
 
 // ---- shared pieces -----------------------------------------------------------
 
@@ -12,6 +13,11 @@ const httpUrl = z
 
 const shortText = (max: number) => z.string().trim().max(max)
 const tagList = z.array(z.string().trim().min(1).max(50)).max(20)
+
+// How a film appears in Explore.
+const clipStart = z.number().int().min(0).max(36000)
+const looks = z.array(z.enum(LOOKS)).max(MAX_LOOKS).transform((l) => [...new Set(l)])
+const shotNote = shortText(140)
 
 export const uuidParam = z.string().uuid()
 
@@ -36,6 +42,9 @@ export const createFilmSchema = z.object({
   thumbnailUrl: httpUrl.optional(),
   videoUrl:     httpUrl,
   trailerUrl:   httpUrl.optional(),
+  clipStart:    clipStart.optional(),
+  looks:        looks.optional(),
+  shotNote:     shotNote.optional(),
   aspectRatio:  z.enum(['16:9', '4:5', '2:3']).optional(),
   uploaderRole: shortText(100).optional(),
 })
@@ -53,7 +62,7 @@ export const updateUserSchema = z.object({
   crewRoles:               tagList.optional(),
 })
 
-/** Editing a film: the text details only. Files stay as uploaded. */
+/** Editing a film: its details and its trailer. The film and poster stay as uploaded. */
 export const updateFilmSchema = z.object({
   title:        z.string().trim().min(1).max(200).optional(),
   description:  shortText(2000).optional(),
@@ -61,6 +70,11 @@ export const updateFilmSchema = z.object({
   runtime:      z.number().int().positive().max(600).nullable().optional(),
   year:         z.number().int().min(1888).max(new Date().getFullYear() + 1).nullable().optional(),
   uploaderRole: shortText(100).optional(),
+  /** null removes the trailer. */
+  trailerUrl:   httpUrl.nullable().optional(),
+  clipStart:    clipStart.optional(),
+  looks:        looks.optional(),
+  shotNote:     shotNote.optional(),
 }).refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' })
 
 /** Editing a note: new text, and optionally new stars (null removes them). */

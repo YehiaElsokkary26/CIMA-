@@ -185,7 +185,7 @@ export default function FilmDetailPage() {
             <button type="button" onClick={goBack} aria-label="Back" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-k-paper press">
               <ArrowLeft size={20} aria-hidden="true" />
             </button>
-            <span className="k-label text-[10.5px] text-k-mustard truncate px-2">
+            <span className="k-label text-[12.5px] text-k-mustard truncate px-2">
               {film.isFilmOfTheWeek ? '★ Film of the week' : film.genre?.[0] ?? 'Short film'}
             </span>
             <button type="button" onClick={share} aria-label="Copy link to this film" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-k-paper press">
@@ -226,7 +226,7 @@ export default function FilmDetailPage() {
                 <span key={i} className="absolute -top-[3px] w-0.5 h-3 bg-k-coral" style={{ left: `${p}%` }} />
               ))}
             </div>
-            <div className="flex justify-between k-label text-[10.5px]">
+            <div className="flex justify-between k-label text-[12.5px]">
               <span>{timecode(now)}</span>
               <span className="text-k-sand">{duration ? timecode(duration) : '—'}</span>
             </div>
@@ -277,7 +277,7 @@ export default function FilmDetailPage() {
               <button
                 type="button"
                 onClick={() => setReporting({ target: 'film', id: film.id, name: film.title })}
-                className="press self-start inline-flex items-center gap-1.5 min-h-[40px] k-label text-[10.5px] text-muted-foreground hover:text-foreground underline underline-offset-4"
+                className="press self-start inline-flex items-center gap-1.5 min-h-[40px] k-label text-[12.5px] text-muted-foreground hover:text-foreground underline underline-offset-4"
               >
                 <Flag size={13} aria-hidden="true" /> Report this film
               </button>
@@ -287,14 +287,14 @@ export default function FilmDetailPage() {
                 <button
                   type="button"
                   onClick={() => setEditingFilm(true)}
-                  className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5"
+                  className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5"
                 >
                   <Pencil size={14} aria-hidden="true" /> Edit details
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteFilm(true)}
-                  className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-hot text-hot k-label text-[10.5px] font-semibold hover:bg-hot/10"
+                  className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-hot text-hot k-label text-[12.5px] font-semibold hover:bg-hot/10"
                 >
                   <Trash2 size={14} aria-hidden="true" /> Delete film
                 </button>
@@ -304,10 +304,10 @@ export default function FilmDetailPage() {
 
           {/* Credits */}
           <section aria-label="Credits" className="bg-k-red text-k-paper border-[1.5px] border-foreground p-3.5 flex flex-col gap-2">
-            <span className="k-label text-[10px] text-k-mustard">Credits</span>
+            <span className="k-label text-[12px] text-k-mustard">Credits</span>
             <div className="flex items-center gap-3">
               {film.uploader && <Avatar name={film.uploader.name} src={film.uploader.avatarUrl} size="md" className="border-k-paper" />}
-              <p className="k-label text-[11px] leading-relaxed min-w-0">
+              <p className="k-label text-[13px] leading-relaxed min-w-0">
                 {film.uploaderRole ?? 'Directed by'}{' '}
                 {film.uploader ? (
                   <Link to={`/profile/${film.uploader.id}`} className="font-semibold underline underline-offset-2">
@@ -324,7 +324,7 @@ export default function FilmDetailPage() {
                 type="button"
                 onClick={askToCrew}
                 disabled={crew.isPending || crew.status === 'crew' || crew.status === 'sent' || sendCrewRequest.isPending || acceptCrew.isPending}
-                className="press self-start mt-1 min-h-[40px] px-3 bg-k-ink text-k-paper k-label text-[10.5px] font-semibold disabled:opacity-70"
+                className="press self-start mt-1 min-h-[40px] px-3 bg-k-ink text-k-paper k-label text-[12.5px] font-semibold disabled:opacity-70"
               >
                 {crew.status === 'crew'
                   ? '✓ In your crew'
@@ -340,18 +340,18 @@ export default function FilmDetailPage() {
           {/* Vote + rating */}
           <section className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="border-[1.5px] border-foreground bg-k-mustard text-k-ink p-3 flex flex-col gap-1">
-              <span className="k-label text-[10px] font-semibold">This week’s vote</span>
+              <span className="k-label text-[12px] font-semibold">This week’s vote</span>
               <span className="font-black text-[18px]" style={{ fontStretch: '115%' }}>
                 {plural(film.votes ?? 0, 'VOTE', 'VOTES')}
               </span>
               {votedThis ? (
-                <span className="k-label text-[10.5px] font-semibold min-h-[40px] flex items-center">✓ You circled this film</span>
+                <span className="k-label text-[12.5px] font-semibold min-h-[40px] flex items-center">✓ You circled this film</span>
               ) : isOwn ? (
-                <span className="k-label text-[10.5px] min-h-[40px] flex items-center">You can’t vote for your own film</span>
+                <span className="k-label text-[12.5px] min-h-[40px] flex items-center">You can’t vote for your own film</span>
               ) : !onBallot ? (
-                <span className="k-label text-[10.5px] min-h-[40px] flex items-center">Voting was the week it came out</span>
+                <span className="k-label text-[12.5px] min-h-[40px] flex items-center">Voting was the week it came out</span>
               ) : votedOther ? (
-                <Link to="/vote" className="k-label text-[10.5px] underline underline-offset-2 min-h-[40px] flex items-center">
+                <Link to="/events" className="k-label text-[12.5px] underline underline-offset-2 min-h-[40px] flex items-center">
                   You voted for another film this week →
                 </Link>
               ) : (
@@ -359,14 +359,14 @@ export default function FilmDetailPage() {
                   type="button"
                   onClick={castVote}
                   disabled={!canVote || vote.isPending}
-                  className="press self-start min-h-[40px] px-3 bg-k-ink text-k-paper k-label text-[10.5px] font-semibold disabled:opacity-60"
+                  className="press self-start min-h-[40px] px-3 bg-k-ink text-k-paper k-label text-[12.5px] font-semibold disabled:opacity-60"
                 >
                   {vote.isPending ? 'Locking…' : 'Circle this film'}
                 </button>
               )}
             </div>
             <div className="border-[1.5px] border-foreground bg-card p-3 flex flex-col gap-1">
-              <span className="k-label text-[10px] font-semibold">
+              <span className="k-label text-[12px] font-semibold">
                 Rate it{film.rating ? ` · avg ★ ${film.rating.toFixed(1)} (${film.ratingCount ?? 0})` : ''}
               </span>
               <StarRating
@@ -407,7 +407,7 @@ export default function FilmDetailPage() {
                           type="button"
                           onClick={() => seek(tc)}
                           aria-label={`Jump to ${tc}`}
-                          className="k-label text-[11px] font-semibold bg-k-ink text-k-mustard px-1.5 min-h-[26px] press"
+                          className="k-label text-[13px] font-semibold bg-k-ink text-k-mustard px-1.5 min-h-[26px] press"
                         >
                           {tc}
                         </button>
@@ -480,14 +480,14 @@ export default function FilmDetailPage() {
                           <button
                             type="button"
                             onClick={() => setEditingNote(null)}
-                            className="press min-h-[38px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold"
+                            className="press min-h-[38px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold"
                           >
                             Cancel
                           </button>
                           <button
                             type="submit"
                             disabled={updateReview.isPending || editingNote.text.trim().length < 2}
-                            className="press min-h-[38px] px-3 bg-solid text-solid-foreground k-label text-[10.5px] font-semibold disabled:opacity-50"
+                            className="press min-h-[38px] px-3 bg-solid text-solid-foreground k-label text-[12.5px] font-semibold disabled:opacity-50"
                           >
                             {updateReview.isPending ? 'Saving…' : 'Save'}
                           </button>
@@ -509,7 +509,7 @@ export default function FilmDetailPage() {
               postNote()
             }}
           >
-            <label htmlFor="note" className="k-label text-[10.5px] font-semibold text-muted-foreground">
+            <label htmlFor="note" className="k-label text-[12.5px] font-semibold text-muted-foreground">
               {playing ? `Add a note at ${timecode(now)}` : 'Add a note'}
             </label>
             <div className="flex">

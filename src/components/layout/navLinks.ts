@@ -1,4 +1,4 @@
-import { Home, CircleCheck, Plus, LayoutGrid, Users, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Home, Plus, Ticket, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -11,12 +11,9 @@ export interface NavItem {
 export function mainNav(isFilmmaker: boolean): NavItem[] {
   const items: NavItem[] = [
     { to: '/home', label: 'Home', icon: Home },
-    { to: '/vote', label: 'Vote', icon: CircleCheck },
+    { to: '/explore', label: 'Explore', icon: Clapperboard },
   ]
   if (isFilmmaker) items.push({ to: '/upload', label: 'Upload', icon: Plus, isUpload: true })
-  items.push(
-    { to: '/discover', label: 'Discover', icon: LayoutGrid },
-    { to: '/crew', label: 'Crew', icon: Users },
-  )
+  items.push({ to: '/events', label: 'Events', icon: Ticket })
   return items
 }

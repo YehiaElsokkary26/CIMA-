@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll } from 'vitest'
-import { sql, asRole, filmmaker, viewer, makeFilm, api, wipe, type TestUser } from './helpers'
+import { sql, asRole, filmmaker, viewer, makeFilm, api, wipe, newUser, upload, fileUrl, type TestUser } from './helpers'
 
 /**
  * What someone holding the public anon key (shipped in the browser bundle)
@@ -102,6 +102,26 @@ describe('storage', () => {
     expect(del.rowCount).toBe(0)
   })
 
+  it('cannot replace or delete even your own file, so a released film can’t be swapped', async () => {
+    const mine = [`${a.id}/cut.mp4`]
+    const upd = await asRole('authenticated', a.id, `UPDATE storage.objects SET created_at = now() WHERE bucket_id = 'films' AND name = $1`, mine)
+    const del = await asRole('authenticated', a.id, `DELETE FROM storage.objects WHERE bucket_id = 'films' AND name = $1`, mine)
+    expect([upd.rowCount, del.rowCount]).toEqual([0, 0])
+  })
+
+  it('a film can only be published with files that exist', async () => {
+    const send = (videoUrl: string) => api().post('/api/films').set(a.auth).send({ title: 'Later', genre: ['Drama'], videoUrl })
+    const ghost = await send(fileUrl(a, 'films', 'later.mp4'))
+    expect(ghost.status).toBe(422)
+    expect(ghost.body.code).toBe('FILE_MISSING')
+    expect((await send(fileUrl(a, 'films', '%zz.mp4'))).status).toBe(422)
+    await upload(fileUrl(a, 'films', 'later.mp4'))
+    await send(fileUrl(a, 'films', 'later.mp4')).expect(201)
+    const film = await makeFilm(a)
+    const res = await api().patch(`/api/films/${film.id}`).set(a.auth).send({ trailerUrl: fileUrl(a, 'trailers', 'none.mp4') })
+    expect(res.body.code).toBe('FILE_MISSING')
+  })
+
   it('every bucket has a size cap and a file-type list', async () => {
     const rows = await sql('SELECT id, file_size_limit, allowed_mime_types FROM storage.buckets ORDER BY id')
     expect(rows.map((r) => r.id)).toEqual(['avatars', 'banners', 'films', 'thumbnails', 'trailers'])
@@ -111,5 +131,37 @@ describe('storage', () => {
     }
     const films = rows.find((r) => r.id === 'films')
     expect(films.allowed_mime_types).not.toContain('text/html')
+  })
+})
+
+describe('voting from throwaway accounts', () => {
+  it.each([
+    ['an unconfirmed email', { confirmed: false }, 'EMAIL_NOT_CONFIRMED'],
+    ['a brand-new account', { ageHours: 1 }, 'ACCOUNT_TOO_NEW'],
+  ])('refuses %s', async (_name, account, code) => {
+    const film = await makeFilm(a)
+    const u = await newUser({ name: 'New' }, undefined, account)
+    const res = await api().post(`/api/films/${film.id}/vote`).set(u.auth)
+    expect([res.status, res.body.code]).toEqual([403, code])
+    expect(await sql('SELECT 1 FROM votes WHERE user_id = $1', [u.id])).toHaveLength(0)
+  })
+
+  it('allows a confirmed account after a day', async () => {
+    const film = await makeFilm(a)
+    const u = await newUser({ name: 'Day old' }, undefined, { ageHours: 25 })
+    await api().post(`/api/films/${film.id}/vote`).set(u.auth).expect(201)
+  })
+})
+
+describe('a suspended maker’s film', () => {
+  it('takes no votes, stars or saves, and shows no notes', async () => {
+    const maker = await filmmaker('Gone')
+    const film = await makeFilm(maker)
+    await api().post(`/api/films/${film.id}/review`).set(b.auth).send({ body: 'nice' }).expect(201)
+    await sql('UPDATE public.profiles SET suspended_at = now() WHERE id = $1', [maker.id])
+    await api().post(`/api/films/${film.id}/vote`).set(b.auth).expect(404)
+    await api().post(`/api/films/${film.id}/rate`).set(b.auth).send({ rating: 5 }).expect(404)
+    await api().put(`/api/films/${film.id}/save`).set(b.auth).expect(404)
+    expect((await api().get(`/api/films/${film.id}/reviews`)).body).toEqual([])
   })
 })

@@ -44,7 +44,7 @@ export default function RevealPage() {
           title="No winner yet"
           subtitle="The envelope opens when this week’s vote closes."
           action={
-            <Link to="/vote" className="press inline-flex items-center min-h-[48px] px-4 bg-k-mustard text-k-ink font-extrabold text-[14px]">
+            <Link to="/events" className="press inline-flex items-center min-h-[48px] px-4 bg-k-mustard text-k-ink font-extrabold text-[14px]">
               GO TO THE VOTE →
             </Link>
           }
@@ -108,7 +108,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
         >
           <X size={20} aria-hidden="true" />
         </button>
-        <span className="k-label text-[11px] text-k-mustard font-semibold">Week {weekNumber()} · Film of the week</span>
+        <span className="k-label text-[13px] text-k-mustard font-semibold">Week {weekNumber()} · Film of the week</span>
         <span className="w-11" />
       </header>
 
@@ -141,11 +141,11 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
             <div className="bg-k-teal border-2 border-k-paper flex flex-col">
               <FilmStill film={winner} className="h-[280px] sm:h-[340px] border-b-2 border-k-paper" />
               <div className="p-3 flex flex-col gap-1">
-                <span className="k-label text-[10.5px] text-k-mustard font-semibold">
+                <span className="k-label text-[12.5px] text-k-mustard font-semibold">
                   ★ Winner · {plural(winner.winningVotes ?? 0, 'vote')}
                 </span>
                 <h1 className="k-display text-[28px] sm:text-[36px] uppercase">{winner.title}</h1>
-                <span className="k-label text-[10px] mt-1">
+                <span className="k-label text-[12px] mt-1">
                   Dir. {winner.uploader?.name ?? 'Unknown'}
                   {winner.uploader?.school ? ` · ${winner.uploader.school}` : ''}
                   {winner.runtime ? ` · ${timecode(winner.runtime * 60).slice(3, 8)}` : ''}
@@ -174,7 +174,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
               style={{ fontStretch: '120%' }}
             >
               <span>OPEN THE ENVELOPE</span>
-              <span className="k-label text-[11px] font-normal text-k-mustard">Roll it</span>
+              <span className="k-label text-[13px] font-normal text-k-mustard">Roll it</span>
             </button>
           )}
           {phase === 'done' && (

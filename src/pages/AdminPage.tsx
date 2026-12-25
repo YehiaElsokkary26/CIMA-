@@ -64,7 +64,7 @@ export default function AdminPage() {
               {reports.data.map((r) => (
                 <li key={`${r.targetType}-${r.targetId}`} className="border-[1.5px] border-foreground bg-card">
                   <div className="p-3.5 flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2 k-label text-[10.5px] font-semibold">
+                    <div className="flex items-center justify-between gap-2 k-label text-[12.5px] font-semibold">
                       <span className="text-hot">{KIND[r.targetType]} · {plural(r.count, 'report')}</span>
                       <span className="text-muted-foreground">{formatTimeAgo(r.firstAt)}</span>
                     </div>
@@ -118,7 +118,7 @@ export default function AdminPage() {
                     type="button"
                     disabled={restore.isPending}
                     onClick={() => restore.mutate(p.id, { onSuccess: () => toast.success(`${p.name} can sign in again.`) })}
-                    className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[10.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                    className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
                   >
                     Restore
                   </button>

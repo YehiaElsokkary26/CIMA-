@@ -12,7 +12,7 @@ A mobile-first PWA for film and media students and young filmmakers: post films,
 | Styling     | Tailwind CSS (custom HSL tokens) + Framer Motion |
 | State       | Zustand (auth) + TanStack Query (server state) |
 | Backend     | Node.js + Express + TypeScript                 |
-| Auth        | Supabase Auth (email/password)                 |
+| Auth        | Supabase Auth (email/password, Google)                |
 | Database    | Supabase PostgreSQL (via `pg` pooler)          |
 | File uploads| Browser → Supabase Storage                     |
 
@@ -123,7 +123,8 @@ Open [http://localhost:5173](http://localhost:5173)
 The website and the API run as one service. `render.yaml` describes it for [Render](https://render.com); any host that runs Node 20.19 or newer works with the same commands and variables.
 
 1. **Database:** with `server/.env` pointing at the live project, run `npm --prefix server run migrate`, and again after every update that changes the database. Never run the demo seed on the live project: its password is public.
-2. **Email:** in Supabase → Authentication → Emails → SMTP Settings, connect an email service. Supabase's built-in email only reaches your own team.
+2. **Email:** in Supabase → Authentication → Emails → SMTP Settings, connect an email service. Supabase's built-in email only reaches your own team, two messages an hour, so nobody else can confirm an account until this is done. Afterwards raise the hourly limit (it starts at 30) under Rate Limits.
+   **Google sign-in:** in Google Cloud → Google Auth Platform, create a *Web application* client. Under *Authorised JavaScript origins* add your site's address (on your computer, both `http://localhost` and `http://localhost:5173`). Put the client ID in `VITE_GOOGLE_CLIENT_ID` and in Supabase → Authentication → Sign In / Providers → Google, then switch Google on. No client secret is needed. The button appears by itself once Google is on.
 3. **Host:** in Render, choose New → Blueprint, pick this repository and fill in the values it asks for. `DATABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are secrets. `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_CONTACT_EMAIL` are built into the website, so rebuild after changing them.
 4. **Sign-in links:** in Supabase → Authentication → URL Configuration, set the Site URL to your address and add `https://your-address/login` and `https://your-address/reset-password` to Redirect URLs.
 5. **Admin:** sign up in the app, then in Supabase → Table Editor → profiles set `is_admin` to `true` on your row. Reports appear in the app under Settings → Review reports.
@@ -164,6 +165,7 @@ Signing up, signing in and passwords are handled by Supabase Auth, straight from
 |--------|------|------|-------------|
 | GET | `/films` | — | List all films |
 | GET | `/films/featured/week` | — | Film of the week |
+| GET | `/films/winners` | — | Earlier Films of the Week, newest first |
 | GET | `/films/:id` | — | Film detail |
 | POST | `/films` | ✓ filmmaker | Upload film |
 | POST | `/films/:id/rate` | ✓ | Rate 1–5 |

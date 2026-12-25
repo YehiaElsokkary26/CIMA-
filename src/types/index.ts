@@ -5,6 +5,8 @@ export interface User {
   name: string
   email: string
   role: UserRole
+  /** Signed up with Google and hasn't yet said whether they make or watch films. */
+  needsRole?: boolean
   avatarUrl?: string
   bannerUrl?: string
   bio?: string
@@ -32,10 +34,16 @@ export interface Film {
   thumbnailUrl?: string
   videoUrl?: string
   trailerUrl?: string
+  /** Second of the trailer where the Explore clip starts. */
+  clipStart?: number
+  /** How it looks ("Handheld", "Low light"…), see lib/looks. */
+  looks?: string[]
+  /** One line from the filmmaker on how it was shot. */
+  shotNote?: string
   aspectRatio?: '16:9' | '4:5' | '2:3'
   genre: string[]
   runtime?: number
-  year: number
+  year?: number
   uploaderRole?: string
   rating?: number
   ratingCount?: number
@@ -55,6 +63,13 @@ export interface Film {
   runnerUps?: { id: string; title: string; votes: number }[]
   weekKey?: string
   createdAt: string
+}
+
+/** An earlier Film of the Week, on GET /films/winners. */
+export interface PastWinner {
+  weekKey: string
+  winningVotes: number
+  film: Film
 }
 
 export interface Review {

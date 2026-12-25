@@ -20,6 +20,18 @@ describe('sign-up trigger (handle_new_user)', () => {
     expect(p.role).toBe('viewer')
   })
 
+  it('asks for a role once when the sign-up had none, as with Google', async () => {
+    const g = await newUser({ iss: 'https://accounts.google.com', full_name: 'Gigi Nabil' })
+    const me = () => api().get(`/api/users/${g.id}`).set(g.auth)
+    expect((await me()).body).toMatchObject({ name: 'Gigi Nabil', role: 'viewer', needsRole: true })
+    expect((await api().get(`/api/users/${g.id}`)).body).not.toHaveProperty('needsRole')
+    const picked = await api().post('/api/users/me/role').set(g.auth).send({ role: 'filmmaker' })
+    expect(picked.body).toMatchObject({ role: 'filmmaker', needsRole: false })
+    expect((await me()).body.needsRole).toBe(false)
+    const v = await viewer()
+    expect((await api().get(`/api/users/${v.id}`).set(v.auth)).body.needsRole).toBe(false)
+  })
+
   it('falls back to the email name and caps long names', async () => {
     const blank = await newUser({ name: '   ' }, 'karim.f@klaket.test')
     const long = await newUser({ name: 'x'.repeat(500) })

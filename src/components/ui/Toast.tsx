@@ -11,7 +11,7 @@ const ICONS = {
 }
 
 // Rule 9: ink-black background, 4px left border (cinema-red=success, red=error, gold=info)
-// Rule 9: paper-cream text, font-mono text-sm
+// Rule 9: paper-cream text, text-sm
 // Rule 9: top-center on mobile, paper-cream text, slide-down entrance
 // Rule 3: close button min 44×44px touch target
 const BORDER_CLASS = {
@@ -63,7 +63,7 @@ export default function ToastContainer() {
               {/* Icon in matching accent color */}
               <Icon size={16} className="shrink-0" style={{ color: ICON_COLOR[t.type] }} />
 
-              {/* Rule 1 + Rule 9: paper-cream text, font-mono text-sm */}
+              {/* Rule 1 + Rule 9: paper-cream text, text-sm */}
               <p className="text-[14px] font-semibold flex-1 leading-snug" style={{ color: '#F1E8D3' }}>
                 {t.message}
               </p>

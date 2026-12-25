@@ -2,7 +2,7 @@ import axios from 'axios'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import type { ReportReason, ReportTarget } from './reportReasons'
-import type { Film, User, Review, CimaRequest, CimaMember, SentCimaRequest, Notification } from '@/types'
+import type { Film, PastWinner, User, Review, CimaRequest, CimaMember, SentCimaRequest, Notification } from '@/types'
 
 const api = axios.create({
   baseURL: '/api',
@@ -54,9 +54,14 @@ api.interceptors.response.use(
 /** Server-side filters and paging for GET /films (a page shorter than `limit` is the last). */
 export interface FilmListParams {
   genre?: string
-  sort?: 'newest' | 'top' | 'discussed' | 'votes'
+  sort?: 'newest' | 'top' | 'discussed' | 'votes' | 'mix'
   q?: string
   week?: 'current'
+  look?: string
+  /** 1 = only films with a trailer. */
+  trailer?: 1
+  /** Keeps a 'mix' in the same order from page to page. */
+  seed?: string
   limit?: number
   offset?: number
 }
@@ -64,18 +69,20 @@ export interface FilmListParams {
 export const filmsApi = {
   list: (params?: FilmListParams) => api.get<Film[]>('/films', { params }),
   featured: () => api.get<Film>('/films/featured/week'),
+  winners: () => api.get<PastWinner[]>('/films/winners'),
   get: (id: string) => api.get<Film>(`/films/${id}`),
   create: (data: {
     title: string; description?: string; genre: string[]; runtime?: number; year?: number
     thumbnailUrl?: string; videoUrl?: string; trailerUrl?: string; aspectRatio?: string
-    uploaderRole?: string
+    uploaderRole?: string; clipStart?: number; looks?: string[]; shotNote?: string
   }) => api.post<Film>('/films', data),
   vote: (id: string) => api.post<{ ok: true; votes: number }>(`/films/${id}/vote`),
   myVoteThisWeek: () => api.get<{ filmId: string | null }>('/films/votes/mine'),
   saved: () => api.get<Film[]>('/films/saved'),
   save: (id: string) => api.put<{ saved: true }>(`/films/${id}/save`),
   unsave: (id: string) => api.delete<{ saved: false }>(`/films/${id}/save`),
-  update: (id: string, data: { title?: string; description?: string; genre?: string[]; runtime?: number | null; year?: number | null; uploaderRole?: string }) =>
+  update: (id: string, data: { title?: string; description?: string; genre?: string[]; runtime?: number | null; year?: number | null; uploaderRole?: string
+    trailerUrl?: string | null; clipStart?: number; looks?: string[]; shotNote?: string }) =>
     api.patch<Film>(`/films/${id}`, data),
   remove: (id: string) => api.delete<{ ok: true }>(`/films/${id}`),
   updateReview: (filmId: string, reviewId: string, data: { body: string; rating?: number | null }) =>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertCircle, Film as FilmIcon } from 'lucide-react'
-import { useFilms, useMyVoteThisWeek, useVoteFilm } from '@/hooks/useFilms'
+import { useFeaturedFilm, useFilms, useMyVoteThisWeek, usePastWinners, useVoteFilm } from '@/hooks/useFilms'
 import { getCurrentWeekKey, getMsUntilNextWeek, getWeekCountdown } from '@/lib/votingUtils'
 import { timecode, weekNumber } from '@/lib/klaket'
 import { cn, plural } from '@/lib/utils'
@@ -9,14 +9,24 @@ import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import type { Film } from '@/types'
 import { FilmStill } from '@/components/klaket/FilmCards'
-import { VoteCircle } from '@/components/klaket/primitives'
+import { Clap, SectionHeader, VoteCircle } from '@/components/klaket/primitives'
 import EmptyState from '@/components/ui/EmptyState'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
+/** What's on: this week's vote, then the winners so far. */
+export default function EventsPage() {
+  return (
+    <div className="min-h-full">
+      <WeeklyVote />
+      <Winners />
+    </div>
+  )
+}
+
 // The week's films laid out as a contact sheet. Tap a frame to circle it,
 // then lock the vote. One vote per person per week (enforced by the server).
-export default function VotePage() {
+function WeeklyVote() {
   const user = useAuthStore((s) => s.user)
   // Only this week's films are on the ballot (the server enforces this too).
   const { data: serverFilms, isPending: isLoading, isError, refetch } = useFilms({ week: 'current' })
@@ -52,11 +62,11 @@ export default function VotePage() {
   }
 
   return (
-    <div className="min-h-full bg-k-ink text-k-paper">
-      <div className="max-w-5xl mx-auto px-4 pt-5 pb-6 flex flex-col gap-4">
+    <section aria-label="This week’s vote" className="bg-k-ink text-k-paper">
+      <div className="max-w-5xl mx-auto px-4 pt-5 pb-8 flex flex-col gap-4">
         <header className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1 min-w-0">
-            <span className="k-label text-[11px] text-k-mustard font-semibold">Week {weekNumber()} contact sheet</span>
+            <span className="k-label text-[13px] text-k-mustard font-semibold">Week {weekNumber()} vote</span>
             <h1 className="k-display text-[30px] sm:text-[40px]" style={{ fontStretch: '120%' }}>
               CIRCLE
               <br />
@@ -72,7 +82,7 @@ export default function VotePage() {
           >
             <div className="absolute inset-2 rounded-full bg-k-ink border border-k-paper flex flex-col items-center justify-center">
               <span className="k-display text-[24px] leading-none">{count}</span>
-              <span className="k-label text-[9px]">{unit ?? 'left'}</span>
+              <span className="k-label text-[11px]">{unit ?? 'left'}</span>
             </div>
             <div className="absolute left-1/2 inset-y-0 w-px bg-k-paper/50" aria-hidden="true" />
             <div className="absolute top-1/2 inset-x-0 h-px bg-k-paper/50" aria-hidden="true" />
@@ -99,8 +109,8 @@ export default function VotePage() {
           <EmptyState
             icon={FilmIcon}
             title="Nothing to vote on"
-            subtitle="No films were entered this week."
-            className="[&_h3]:text-k-paper [&_p]:text-k-sand"
+            subtitle="No films were entered this week. A film joins the vote the week it’s released."
+            className="[&_h3]:text-k-paper [&_p]:text-k-sand [&_svg]:text-foreground"
           />
         ) : (
           <section aria-label="This week’s films" className="bg-[#221E18] border border-k-smoke">
@@ -121,7 +131,7 @@ export default function VotePage() {
                     className={cn('relative flex flex-col gap-1 text-start disabled:cursor-default focus-visible:outline-k-mustard', own && !locked && 'opacity-60')}
                   >
                     <FilmStill film={f} className="h-[112px] sm:h-[140px]" />
-                    <span className="flex justify-between k-label text-[9.5px]">
+                    <span className="flex justify-between k-label text-[11.5px]">
                       <span className="text-[#E9842B]">▸ {String(i + 1).padStart(2, '0')}A</span>
                       <span className="text-k-sand">{f.runtime ? timecode(f.runtime * 60).slice(3, 8) : ''}</span>
                     </span>
@@ -137,7 +147,7 @@ export default function VotePage() {
         )}
 
         <div className="flex flex-col gap-2 lg:max-w-md lg:self-end lg:w-full">
-          <span className={cn('k-label text-[11px]', pickedFilm || locked ? 'text-k-mustard' : 'text-k-sand')}>
+          <span className={cn('k-label text-[13px]', pickedFilm || locked ? 'text-k-mustard' : 'text-k-sand')}>
             {locked
               ? `You voted for ${lockedFilm?.title ?? 'a film'} this week.`
               : pickedFilm
@@ -155,15 +165,73 @@ export default function VotePage() {
             style={{ fontStretch: '115%' }}
           >
             <span>{locked ? 'VOTE LOCKED ✓' : vote.isPending ? 'LOCKING…' : 'LOCK MY VOTE'}</span>
-            <span className="k-label text-[11px] font-normal">
+            <span className="k-label text-[13px] font-normal">
               {plural(films.length, 'film')} · {plural(totalVotes, 'vote')}
             </span>
           </button>
-          <Link to="/reveal" className="k-label text-[11px] text-k-sand hover:text-k-mustard self-start py-2">
-            Watch the latest winner reveal →
-          </Link>
         </div>
       </div>
+      <Clap variant="fixed" />
+    </section>
+  )
+}
+
+function Winners() {
+  const { data: latest, isPending: loadingLatest } = useFeaturedFilm()
+  const { data: past, isPending: loadingPast, isError, refetch } = usePastWinners()
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 pt-8 grid gap-10 lg:grid-cols-2 lg:items-start">
+      <section aria-label="Latest winner" className="flex flex-col gap-3">
+        <SectionHeader title="LATEST WINNER" meta={latest ? `Week ${weekNumber()}` : undefined} />
+        {loadingLatest ? (
+          <div className="skeleton h-[220px]" aria-hidden="true" />
+        ) : latest ? (
+          <Link to="/reveal" className="press block border-[1.5px] border-foreground bg-k-red text-k-paper">
+            <FilmStill film={latest} className="h-[200px] sm:h-[240px] border-b-[1.5px] border-k-ink" />
+            <div className="p-3 flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="k-display text-[24px] uppercase break-words">{latest.title}</h3>
+                <p className="text-[13px] mt-1 truncate">{latest.uploader?.name ?? 'Unknown'} · {plural(latest.winningVotes ?? 0, 'vote')}</p>
+              </div>
+              <span className="shrink-0 min-h-[44px] px-3 inline-flex items-center bg-k-ink text-k-paper font-extrabold text-[13px]">Watch the reveal →</span>
+            </div>
+          </Link>
+        ) : (
+          <p className="text-[14px] text-muted-foreground">The first winner is announced when this week’s vote closes.</p>
+        )}
+      </section>
+
+      <section aria-label="Past winners" className="flex flex-col gap-1">
+        <SectionHeader title="PAST WINNERS" />
+        {loadingPast ? (
+          <div className="flex flex-col gap-2 pt-2" aria-hidden="true">
+            {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-[68px]" />)}
+          </div>
+        ) : isError ? (
+          <div className="flex items-center justify-between gap-3 py-3 text-[14px]">
+            <span>Couldn’t load past winners.</span>
+            <button type="button" onClick={() => refetch()} className="press min-h-[44px] px-3 border-[1.5px] border-foreground font-bold text-[13px]">Retry</button>
+          </div>
+        ) : past?.length ? (
+          <ol>
+            {past.map(({ weekKey, winningVotes, film }) => (
+              <li key={weekKey} className="border-b border-rule">
+                <Link to={`/film/${film.id}`} className="group grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
+                  <FilmStill film={film} className="h-[52px] border-[1.5px] border-foreground" />
+                  <span className="min-w-0">
+                    <b className="block text-[15px] truncate group-hover:text-hot">{film.title}</b>
+                    <span className="block text-[12.5px] text-muted-foreground truncate">{film.uploader?.name ?? 'Unknown'} · {plural(winningVotes, 'vote')}</span>
+                  </span>
+                  <span className="k-label text-[12.5px] text-end">Week {weekNumber(weekKey)}<span className="block text-muted-foreground">{weekKey.slice(0, 4)}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-[14px] text-muted-foreground pt-2">Winners from earlier weeks collect here.</p>
+        )}
+      </section>
     </div>
   )
 }

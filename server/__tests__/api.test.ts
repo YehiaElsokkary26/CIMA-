@@ -178,6 +178,7 @@ describe('films', () => {
 
     it('creates the film and saves the uploader’s credit', async () => {
       const headers = signIn('f', { id: ids.me, role: 'filmmaker' })
+      db.on(/FROM storage\.objects/, [{}])
       db.on(/INSERT INTO films/, [{ id: ids.film }])
       db.on(/FROM\s+films f/, [filmRow({ uploader_id: ids.me })])
       const res = await request(app).post('/api/films').set(headers).send({ ...valid, uploaderRole: 'Editor' })
@@ -189,6 +190,7 @@ describe('films', () => {
 
     it('ignores an uploader id sent in the body', async () => {
       const headers = signIn('f', { id: ids.me, role: 'filmmaker' })
+      db.on(/FROM storage\.objects/, [{}])
       db.on(/INSERT INTO films/, [{ id: ids.film }])
       await request(app).post('/api/films').set(headers).send({ ...valid, uploaderId: ids.other })
       expect(db.called(/INSERT INTO films/)[0].params[5]).toBe(ids.me)

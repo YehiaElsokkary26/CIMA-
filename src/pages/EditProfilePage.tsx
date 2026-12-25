@@ -28,7 +28,7 @@ function Chips({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="k-label text-[10.5px] font-semibold mb-1">{legend}</legend>
+      <legend className="k-label text-[12.5px] font-semibold mb-1">{legend}</legend>
       <p className="text-[13px] text-muted-foreground -mt-1">{hint}</p>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => {
@@ -40,7 +40,7 @@ function Chips({
               aria-pressed={on}
               onClick={() => onToggle(o)}
               className={cn(
-                'k-label text-[11px] font-semibold px-3 min-h-[38px] border-[1.5px] border-foreground press',
+                'k-label text-[13px] font-semibold px-3 min-h-[38px] border-[1.5px] border-foreground press',
                 on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
               )}
             >
@@ -162,7 +162,7 @@ export default function EditProfilePage() {
             <button
               type="button"
               onClick={() => bannerInput.current?.click()}
-              className="press absolute end-2 bottom-2 inline-flex items-center gap-1.5 min-h-[40px] px-2.5 bg-k-ink text-k-paper k-label text-[10px] font-semibold"
+              className="press absolute end-2 bottom-2 inline-flex items-center gap-1.5 min-h-[40px] px-2.5 bg-k-ink text-k-paper k-label text-[12px] font-semibold"
             >
               <ImagePlus size={14} aria-hidden="true" /> {bannerPreview ? 'Change banner' : 'Add banner'}
             </button>
@@ -186,7 +186,7 @@ export default function EditProfilePage() {
 
         <Input label="Name on your credits" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={60} />
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="bio" className="k-label text-[10.5px] font-semibold">Bio</label>
+          <label htmlFor="bio" className="k-label text-[12.5px] font-semibold">Bio</label>
           <textarea
             id="bio"
             value={bio}
@@ -196,7 +196,7 @@ export default function EditProfilePage() {
             placeholder="What kind of films do you make? What are you working on?"
             className="input-k py-3 resize-none leading-relaxed"
           />
-          <span className="k-label text-[9.5px] text-muted-foreground self-end">{bio.length}/280</span>
+          <span className="k-label text-[11.5px] text-muted-foreground self-end">{bio.length}/280</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="School or collective" value={school} onChange={(e) => setSchool(e.target.value)} placeholder="e.g. Cairo Film Institute" />

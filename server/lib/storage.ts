@@ -6,7 +6,7 @@
  * so they could point at someone else's file, and that must never be removed.
  * Failures are logged, not thrown: a stray file is better than a half-deleted account.
  */
-import { supabaseAdmin } from '../db'
+import { query, supabaseAdmin } from '../db'
 
 export const BUCKETS = ['films', 'thumbnails', 'trailers', 'avatars', 'banners'] as const
 
@@ -15,7 +15,11 @@ export function storagePathFromUrl(url: string | null | undefined): { bucket: st
   if (!url) return null
   const m = /\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/.exec(url.split('?')[0])
   if (!m || !(BUCKETS as readonly string[]).includes(m[1])) return null
-  return { bucket: m[1], path: decodeURIComponent(m[2]) }
+  try {
+    return { bucket: m[1], path: decodeURIComponent(m[2]) }
+  } catch {
+    return null // a broken % code
+  }
 }
 
 /** Is this URL a file in ownerId's own folder of that bucket, on our Supabase project? */
@@ -29,6 +33,17 @@ export function isOwnFile(url: string, bucket: (typeof BUCKETS)[number], ownerId
   } catch {
     return false
   }
+}
+
+/**
+ * Has this file really been uploaded? Without this, a film could be published
+ * first and its video uploaded (or changed) later.
+ */
+export async function isUploaded(url: string): Promise<boolean> {
+  const ref = storagePathFromUrl(url)
+  if (!ref) return false
+  const r = await query('SELECT 1 FROM storage.objects WHERE bucket_id = $1 AND name = $2 LIMIT 1', [ref.bucket, ref.path])
+  return !!r.rowCount
 }
 
 /** Delete the given public URLs, keeping only those inside ownerId's folder. */

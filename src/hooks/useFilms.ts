@@ -46,6 +46,22 @@ export function useFilmPages(params: Omit<FilmListParams, 'limit' | 'offset'>, p
   })
 }
 
+// One order per visit, so going back to Explore doesn't reshuffle it.
+const CLIP_SEED = Math.random().toString(36).slice(2, 10)
+
+/** Explore's clips: a fair mix of films, trailers more often than not. */
+export function useExploreClips(look: string, pageSize = 12) {
+  return useInfiniteQuery({
+    queryKey: ['explore', look, pageSize],
+    queryFn: async ({ pageParam }) =>
+      (await filmsApi.list({ sort: 'mix', seed: CLIP_SEED, look: look || undefined, limit: pageSize, offset: pageParam })).data,
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => (last.length < pageSize ? undefined : all.length * pageSize),
+    // New votes shift the mix; refreshing mid-watch would move films around.
+    staleTime: Infinity,
+  })
+}
+
 export function useFeaturedFilm() {
   return useQuery({
     queryKey: ['films', 'featured'],
@@ -56,6 +72,15 @@ export function useFeaturedFilm() {
         return null
       }
     },
+    staleTime: 10 * 60 * 1000,
+  })
+}
+
+/** Earlier Films of the Week, newest first. */
+export function usePastWinners() {
+  return useQuery({
+    queryKey: ['films', 'winners'],
+    queryFn: async () => (await filmsApi.winners()).data,
     staleTime: 10 * 60 * 1000,
   })
 }
@@ -176,6 +201,9 @@ export function useUploadFilm() {
       year: number
       uploaderId: string
       uploaderRole?: string
+      clipStart?: number
+      looks?: string[]
+      shotNote?: string
       onProgress?: (progress: number, status: string) => void
     }) => {
       let videoUrl: string | undefined
@@ -213,11 +241,17 @@ export function useUploadFilm() {
         videoUrl,
         trailerUrl,
         uploaderRole: params.uploaderRole,
+        clipStart: params.clipStart,
+        looks: params.looks,
+        shotNote: params.shotNote,
       })
       params.onProgress?.(100, 'Film published')
       return data
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['films'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['films'] })
+      qc.invalidateQueries({ queryKey: ['explore'] })
+    },
     onError: (err) => toast.error(apiErrorMessage(err, 'Upload failed')),
   })
 }
@@ -257,13 +291,26 @@ export function useToggleSave(filmId: string) {
   })
 }
 
+type FilmChanges = Parameters<typeof filmsApi.update>[1] & {
+  /** A new trailer to upload first. */
+  trailerFile?: File
+  onProgress?: (fraction: number) => void
+}
+
 export function useUpdateFilm(filmId: string) {
   const qc = useQueryClient()
+  const userId = useAuthStore((s) => s.user?.id)
   return useMutation({
-    mutationFn: async (data: Parameters<typeof filmsApi.update>[1]) => (await filmsApi.update(filmId, data)).data,
+    mutationFn: async ({ trailerFile, onProgress, ...data }: FilmChanges) => {
+      if (trailerFile) {
+        data.trailerUrl = await uploadFile('trailers', trailerFile, `${userId}/${Date.now()}-trailer-${trailerFile.name}`, onProgress)
+      }
+      return (await filmsApi.update(filmId, data)).data
+    },
     onSuccess: (film) => {
       qc.setQueryData<Film>(['film', filmId], (before) => ({ ...before, ...film }))
       qc.invalidateQueries({ queryKey: ['films'] })
+      qc.invalidateQueries({ queryKey: ['explore'] })
     },
     onError: (err) => toast.error(apiErrorMessage(err, 'Couldn’t save your changes. Try again.')),
   })
@@ -276,6 +323,7 @@ export function useDeleteFilm(filmId: string) {
     onSuccess: () => {
       qc.removeQueries({ queryKey: ['film', filmId] })
       qc.invalidateQueries({ queryKey: ['films'] })
+      qc.invalidateQueries({ queryKey: ['explore'] })
     },
     onError: (err) => toast.error(apiErrorMessage(err, 'Couldn’t delete the film. Try again.')),
   })

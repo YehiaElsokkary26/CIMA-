@@ -43,13 +43,13 @@ export default function NotificationsPage() {
           >
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
-          <h1 className="k-display text-[22px] sm:text-[28px] flex-1">NOTIFICATIONS</h1>
+          <h1 className="k-display text-[19px] sm:text-[28px] flex-1">NOTIFICATIONS</h1>
           {unread > 0 && (
             <button
               type="button"
               onClick={() => markAll.mutate()}
               disabled={markAll.isPending}
-              className="k-label text-[10px] font-semibold min-h-[44px] px-2.5 border-[1.5px] border-foreground hover:bg-foreground/5"
+              className="k-label text-[12px] leading-tight font-semibold min-h-[44px] px-2.5 border-[1.5px] border-foreground hover:bg-foreground/5"
             >
               Mark all read
             </button>
@@ -62,9 +62,9 @@ export default function NotificationsPage() {
             <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 p-2.5">
               <FilmStill film={winner} className="h-[84px] border-[1.5px] border-k-ink" />
               <div className="flex flex-col justify-center gap-0.5 min-w-0">
-                <span className="k-label text-[10px] text-k-mustard font-semibold">★ Week {weekNumber()} · Film of the week</span>
+                <span className="k-label text-[12px] text-k-mustard font-semibold">★ Week {weekNumber()} · Film of the week</span>
                 <b className="text-[17px] leading-tight">The envelope is ready. Watch the reveal.</b>
-                <span className="k-label text-[10px]">Tap to open →</span>
+                <span className="k-label text-[12px]">Tap to open →</span>
               </div>
             </div>
           </Link>
@@ -95,7 +95,7 @@ export default function NotificationsPage() {
                       </span>
                       <span className="flex flex-col gap-0.5 min-w-0">
                         <span className={n.read ? 'text-[14.5px] text-muted-foreground' : 'text-[14.5px] font-semibold'}>{n.message}</span>
-                        <span className="k-label text-[9.5px] text-muted-foreground">{formatTimeAgo(n.createdAt)}</span>
+                        <span className="k-label text-[11.5px] text-muted-foreground">{formatTimeAgo(n.createdAt)}</span>
                       </span>
                       {!n.read ? <span className="w-2.5 h-2.5 rounded-full bg-hot mt-1.5" aria-label="Unread" /> : <span />}
                     </Link>

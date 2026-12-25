@@ -7,6 +7,8 @@ export interface AuthRequest extends Request {
   userId?:   string
   userRole?: string
   isAdmin?:  boolean
+  emailConfirmed?: boolean
+  accountCreatedAt?: string
 }
 
 interface Access { role: string; is_admin?: boolean; suspended_at?: string | null }
@@ -20,6 +22,8 @@ function attach(req: AuthRequest, user: User, access: Access) {
   req.userId   = user.id
   req.userRole = access.role
   req.isAdmin  = !!access.is_admin
+  req.emailConfirmed   = !!(user.email_confirmed_at ?? user.confirmed_at)
+  req.accountCreatedAt = user.created_at
 }
 
 /**

@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+import './authReturn' // reads the address before the client below clears it
 import { createClient } from '@supabase/supabase-js'
 
 export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string

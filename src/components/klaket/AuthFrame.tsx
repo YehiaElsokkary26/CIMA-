@@ -26,7 +26,7 @@ export default function AuthFrame({ mode, eyebrow, heading, children }: AuthFram
         </header>
 
         <div className="pt-6 flex flex-col gap-1">
-          <span className="k-label text-[11px] text-hot font-semibold">{eyebrow}</span>
+          <span className="k-label text-[13px] text-hot font-semibold">{eyebrow}</span>
           <h1 className="k-display text-[34px]" style={{ fontStretch: '120%' }}>{heading}</h1>
         </div>
 
@@ -57,7 +57,7 @@ export default function AuthFrame({ mode, eyebrow, heading, children }: AuthFram
 
 export function FormError({ message }: { message: string }) {
   return (
-    <div role="alert" className="border-[1.5px] border-hot bg-hot/10 text-hot px-3 py-2.5 k-label text-[11px] font-semibold">
+    <div role="alert" className="border-[1.5px] border-hot bg-hot/10 text-hot px-3 py-2.5 k-label text-[13px] font-semibold">
       {message}
     </div>
   )
