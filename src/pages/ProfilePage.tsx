@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AlertCircle, Ban, Bookmark, Film as FilmIcon, Flag, GraduationCap, Handshake, Loader2, LogOut, MapPin, Pencil, Users } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AlertCircle, Ban, Bookmark, Film as FilmIcon, Flag, GraduationCap, Handshake, Loader2, LogOut, MapPin, Pencil } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import type { Film } from '@/types'
 import { useAuth } from '@/hooks/useAuth'
 import { useFilmsByUser, useProfile, useSavedFilms } from '@/hooks/useFilms'
 import { useAcceptCimaRequest, useCima, useCrewStatus, useSendCimaRequest } from '@/hooks/useCima'
 import { useSetBlocked } from '@/hooks/useModeration'
-import { cn } from '@/lib/utils'
+import { cn, plural } from '@/lib/utils'
 import { toast } from '@/store/toastStore'
 import Still from '@/components/klaket/Still'
 import { Clap, Slate } from '@/components/klaket/primitives'
@@ -18,6 +18,7 @@ import Button from '@/components/ui/Button'
 import EmptyState from '@/components/ui/EmptyState'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ReportDialog from '@/components/klaket/ReportDialog'
+import CrewPanel from '@/components/profile/CrewPanel'
 
 type Tab = 'Films' | 'Saved' | 'Crew'
 
@@ -38,9 +39,11 @@ export default function ProfilePage() {
   const acceptRequest = useAcceptCimaRequest()
   const crewStatus = useCrewStatus(isOwn ? undefined : profileId, currentUser?.id)
 
-  const [tab, setTab] = useState<Tab>('Films')
-  // Each profile opens on its films (Saved only exists on your own).
-  useEffect(() => setTab('Films'), [profileId])
+  // The tab is in the address, so a call sheet notification can open Crew.
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('tab')
+  const tab: Tab = asked === 'crew' ? 'Crew' : asked === 'saved' && isOwn ? 'Saved' : 'Films'
+  const setTab = (t: Tab) => setParams(t === 'Films' ? {} : { tab: t.toLowerCase() }, { replace: true })
   const [confirmLogout, setConfirmLogout] = useState(false)
   const [confirmBlock, setConfirmBlock] = useState(false)
   const [reporting, setReporting] = useState(false)
@@ -51,6 +54,7 @@ export default function ProfilePage() {
   const profile = isOwn ? currentUser : fetchedProfile
   const films = fetchedFilms ?? []
   const crew = isOwn ? (crewData?.members ?? []) : []
+  const waiting = isOwn ? (crewData?.requests ?? []).filter((r) => r.status === 'pending').length : 0
   const laurels = films.filter((f) => (f.laurels ?? 0) > 0 || f.isFilmOfTheWeek)
 
   if (!isOwn && profileLoading) {
@@ -119,21 +123,21 @@ export default function ProfilePage() {
             <div className="flex gap-1.5 flex-wrap">
               <RoleBadge role={profile.role} />
               {openToCollab && (
-                <span className="inline-flex items-center gap-1 k-label text-[12px] font-semibold px-2 py-[3px] bg-k-mustard text-k-ink">
+                <span className="inline-flex items-center gap-1 k-label text-[13px] font-semibold px-2 py-[3px] bg-k-mustard text-k-ink">
                   <Handshake size={11} aria-hidden="true" /> Open to crew
                 </span>
               )}
             </div>
             {isOwn && (
               <div className="flex gap-1.5">
-                <Link to="/profile/me/edit" className="inline-flex items-center gap-1.5 k-label text-[12.5px] bg-k-ink text-k-paper px-2.5 min-h-[36px] press">
+                <Link to="/profile/me/edit" className="inline-flex items-center gap-1.5 k-label text-[13px] bg-k-ink text-k-paper px-2.5 min-h-[44px] press">
                   <Pencil size={13} aria-hidden="true" /> Edit
                 </Link>
                 <button
                   type="button"
                   onClick={() => setConfirmLogout(true)}
                   aria-label="Sign out"
-                  className="w-9 h-9 flex items-center justify-center bg-k-ink text-k-paper press"
+                  className="w-11 h-11 flex items-center justify-center bg-k-ink text-k-paper press"
                 >
                   <LogOut size={15} aria-hidden="true" />
                 </button>
@@ -145,7 +149,7 @@ export default function ProfilePage() {
           <h1 className="k-display text-[32px] sm:text-[44px] uppercase max-w-[14ch]">{profile.name}</h1>
           {profile.bio && <p className="text-[14px] max-w-[34ch] sm:max-w-[48ch]">{profile.bio}</p>}
           {(profile.city || profile.school) && (
-            <div className="flex flex-wrap gap-x-3 gap-y-1 k-label text-[12px]">
+            <div className="flex flex-wrap gap-x-3 gap-y-1 k-label text-[13px]">
               {profile.city && <span className="inline-flex items-center gap-1"><MapPin size={11} aria-hidden="true" />{profile.city}</span>}
               {profile.school && <span className="inline-flex items-center gap-1"><GraduationCap size={11} aria-hidden="true" />{profile.school}</span>}
             </div>
@@ -167,6 +171,18 @@ export default function ProfilePage() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4">
+        {/* Call sheets must not hide behind a tab. */}
+        {waiting > 0 && tab !== 'Crew' && (
+          <button
+            type="button"
+            onClick={() => setTab('Crew')}
+            className="press mt-4 w-full flex items-center justify-between gap-3 min-h-[52px] px-4 border-[1.5px] border-foreground bg-k-mustard text-k-ink font-extrabold text-[14px] text-start"
+          >
+            <span>{plural(waiting, 'call sheet')} waiting for your answer</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
+
         {/* Actions */}
         <div className="flex flex-col gap-2 py-4">
           {!isOwn && profile.isBlocked && (
@@ -196,7 +212,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setReporting(true)}
-                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5"
+                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5"
               >
                 <Flag size={14} aria-hidden="true" /> Report
               </button>
@@ -208,7 +224,7 @@ export default function ProfilePage() {
                     ? setBlocked.mutate({ userId: profile.id, blocked: false }, { onSuccess: () => toast.success(`${profile.name} is unblocked.`) })
                     : setConfirmBlock(true)
                 }
-                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
               >
                 <Ban size={14} aria-hidden="true" /> {profile.isBlocked ? 'Unblock' : 'Block'}
               </button>
@@ -228,7 +244,7 @@ export default function ProfilePage() {
             >
               <span className="flex flex-col">
                 <b className="text-[14px]">Open to crew</b>
-                <span className="text-[12px] opacity-80">Show up in Discover for people looking for a crew</span>
+                <span className="text-[13px] opacity-80">Show up in Explore for people looking for a crew</span>
               </span>
               <span aria-hidden="true" className="w-[46px] h-[26px] border-[1.5px] border-k-ink relative shrink-0 bg-k-paper">
                 <span className={cn('absolute top-[2px] w-[19px] h-[19px] bg-k-ink transition-all', openToCollab ? 'left-[23px]' : 'left-[2px]')} />
@@ -244,7 +260,7 @@ export default function ProfilePage() {
               style={{ fontStretch: '110%' }}
             >
               <span className="flex items-center gap-2"><FilmIcon size={16} aria-hidden="true" /> BECOME A FILMMAKER</span>
-              {updateRole.isPending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <span className="k-label text-[12px] font-normal">Upload your own films</span>}
+              {updateRole.isPending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <span className="k-label text-[13px] font-normal">Upload your own films</span>}
             </button>
           )}
         </div>
@@ -253,7 +269,7 @@ export default function ProfilePage() {
           <section aria-label="Laurels" className="flex gap-2 flex-wrap">
             {laurels.map((f) => (
               <Link key={f.id} to={`/film/${f.id}`} className="press border-[1.5px] border-foreground bg-k-mustard text-k-ink px-2.5 py-2 flex flex-col">
-                <span className="k-label text-[11px]">★ Film of the week</span>
+                <span className="k-label text-[13px]">★ Film of the week</span>
                 <b className="text-[13px]">{f.title}</b>
               </Link>
             ))}
@@ -264,14 +280,14 @@ export default function ProfilePage() {
           <section className="mt-4 flex flex-col gap-1.5">
             {!!profile.crewRoles?.length && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="k-label text-[12px] text-muted-foreground w-16">Roles</span>
-                {profile.crewRoles.map((r) => <span key={r} className="k-label text-[12px] font-semibold px-1.5 py-0.5 bg-solid text-solid-foreground">{r}</span>)}
+                <span className="k-label text-[13px] text-muted-foreground w-16">Roles</span>
+                {profile.crewRoles.map((r) => <span key={r} className="k-label text-[13px] font-semibold px-1.5 py-0.5 bg-solid text-solid-foreground">{r}</span>)}
               </div>
             )}
             {!!profile.favoriteGenres?.length && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="k-label text-[12px] text-muted-foreground w-16">Scenes</span>
-                {profile.favoriteGenres.map((g) => <span key={g} className="k-label text-[12px] font-semibold px-1.5 py-0.5 border border-foreground">{g}</span>)}
+                <span className="k-label text-[13px] text-muted-foreground w-16">Scenes</span>
+                {profile.favoriteGenres.map((g) => <span key={g} className="k-label text-[13px] font-semibold px-1.5 py-0.5 border border-foreground">{g}</span>)}
               </div>
             )}
           </section>
@@ -287,7 +303,7 @@ export default function ProfilePage() {
               onClick={() => setTab(t)}
               className={cn('min-h-[44px] k-label text-[13px] font-semibold', tab === t ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
             >
-              {t}
+              {t === 'Crew' && waiting > 0 ? `Crew · ${waiting} new` : t}
             </button>
           ))}
         </div>
@@ -331,32 +347,8 @@ export default function ProfilePage() {
             )
           ) : !isOwn ? (
             <p className="text-[14px] text-muted-foreground py-6">Crew lists are private. Send a call sheet to work together.</p>
-          ) : crew.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title="No crew yet"
-              subtitle="Send call sheets from films and profiles to build one."
-              action={<Link to="/explore?tab=people" className="k-label text-[13px] font-semibold underline underline-offset-4 min-h-[44px] inline-flex items-center">Find filmmakers →</Link>}
-            />
           ) : (
-            <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {crew.map((m) => (
-                <li key={m.id}>
-                  <Link to={`/profile/${m.user.id}`} className="press border-[1.5px] border-foreground bg-card p-2.5 flex items-center gap-2.5 min-w-0">
-                    <Avatar name={m.user.name} src={m.user.avatarUrl} size="sm" />
-                    <span className="min-w-0">
-                      <b className="block text-[13px] truncate">{m.user.name}</b>
-                      <span className="k-label text-[11px] text-muted-foreground">{m.user.crewRoles?.join(' · ') || 'Crew'}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              <li className="col-span-2 sm:col-span-3">
-                <Link to="/crew" className="k-label text-[13px] font-semibold underline underline-offset-4 inline-flex items-center gap-1.5 min-h-[44px]">
-                  <Users size={14} aria-hidden="true" /> Manage your crew →
-                </Link>
-              </li>
-            </ul>
+            <CrewPanel />
           )}
         </section>
       </div>
@@ -407,12 +399,11 @@ function FilmRows({ films }: { films: Film[] }) {
             <FilmStill film={f} className="w-16 h-16 border-[1.5px] border-foreground" />
             <span className="min-w-0 flex flex-col gap-0.5">
               <b className="text-[15px] leading-tight truncate">{f.title}</b>
-              <span className="k-label text-[11.5px] text-muted-foreground truncate">
-                {f.genre.join(' · ')} · {f.year}
-                {f.isFilmOfTheWeek ? ' · Film of the week' : ''}
+              <span className="k-label text-[13px] text-muted-foreground truncate">
+                {[f.genre.join(' · '), f.year, f.isFilmOfTheWeek && 'Film of the week'].filter(Boolean).join(' · ')}
               </span>
             </span>
-            <span className="k-label text-[12px]">{f.runtime ? `${f.runtime}m` : ''}</span>
+            <span className="k-label text-[13px]">{f.runtime ? `${f.runtime}m` : ''}</span>
           </Link>
         </li>
       ))}

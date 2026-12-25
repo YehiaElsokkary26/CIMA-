@@ -72,7 +72,7 @@ export default function RegisterPage() {
           {!localInbox && <div className="border-[1.5px] border-foreground bg-card">
             <Clap variant="live" className="h-2.5" />
             <div className="p-3.5 flex flex-col gap-2">
-              <span className="k-label text-[12.5px] font-semibold">Confirmation sent</span>
+              <span className="k-label text-[13px] font-semibold">Confirmation sent</span>
               <p className="text-[15px]">
                 We sent a link to <b className="break-all">{sentTo}</b>. Click it to confirm your account and you’ll be signed in.
               </p>
@@ -80,7 +80,7 @@ export default function RegisterPage() {
             </div>
           </div>}
           {error && <FormError message={error} />}
-          {resent && <p className="k-label text-[12.5px] text-secondary dark:text-k-mustard font-semibold" role="status">✓ Sent again</p>}
+          {resent && <p className="k-label text-[13px] text-secondary dark:text-k-mustard font-semibold" role="status">✓ Sent again</p>}
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -94,7 +94,7 @@ export default function RegisterPage() {
               GO TO SIGN IN
             </Link>
           </div>
-          <button type="button" onClick={() => setSentTo(null)} className="k-label text-[12.5px] underline underline-offset-4 self-start min-h-[36px]">
+          <button type="button" onClick={() => setSentTo(null)} className="k-label text-[13px] underline underline-offset-4 self-start min-h-[44px]">
             Use a different email
           </button>
         </section>
@@ -122,7 +122,7 @@ export default function RegisterPage() {
         <Input label="Password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="k-label text-[12.5px] font-semibold mb-1">Which side of the camera?</legend>
+          <legend className="k-label text-[13px] font-semibold mb-1">Which side of the camera?</legend>
           <div role="radiogroup" aria-label="Your role" className="grid grid-cols-2 gap-2">
             {ROLES.map(({ role: r, label, desc, icon: Icon }) => {
               const on = role === r
@@ -140,12 +140,12 @@ export default function RegisterPage() {
                 >
                   <Icon size={18} aria-hidden="true" />
                   <b className="text-[14px]">{label}</b>
-                  <span className={cn('text-[12px]', on ? 'opacity-90' : 'text-muted-foreground')}>{desc}</span>
+                  <span className={cn('text-[13px]', on ? 'opacity-90' : 'text-muted-foreground')}>{desc}</span>
                 </button>
               )
             })}
           </div>
-          <span className="text-[12.5px] text-muted-foreground">You can switch to filmmaker later from your profile.</span>
+          <span className="text-[13px] text-muted-foreground">You can switch to filmmaker later from your profile.</span>
         </fieldset>
 
         <div className="mt-2 flex flex-col">
@@ -160,7 +160,7 @@ export default function RegisterPage() {
             {register.isPending ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <span aria-hidden="true">→</span>}
           </button>
         </div>
-        <p className="text-[12.5px] text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           By creating an account you confirm you’re 13 or older and agree to the{' '}
           <Link to="/terms" className="font-semibold text-foreground underline underline-offset-2">terms</Link> and{' '}
           <Link to="/rules" className="font-semibold text-foreground underline underline-offset-2">community rules</Link>. See how we use your data in{' '}

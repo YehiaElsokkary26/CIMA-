@@ -12,7 +12,7 @@ export default function RoleBadge({ role, className }: RoleBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2 py-[3px] k-label text-[12px] font-semibold',
+        'inline-flex items-center gap-1.5 px-2 py-[3px] k-label text-[13px] font-semibold',
         isFilmmaker ? 'bg-k-red text-k-paper' : 'border-[1.5px] border-foreground',
         className,
       )}

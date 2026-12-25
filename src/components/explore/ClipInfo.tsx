@@ -12,8 +12,8 @@ export function ClipInfo({ film, onLook, className }: { film: Film; onLook: (loo
     <div className={cn('bg-k-ink text-k-paper flex flex-col gap-2.5', className)}>
       <div className="min-w-0">
         <h2 className="k-display text-[22px] lg:text-[32px] uppercase line-clamp-2 break-words">{film.title}</h2>
-        <p className="text-[13.5px] mt-1 truncate">
-          <Link to={`/profile/${film.uploaderId}`} className="font-bold underline underline-offset-4 decoration-k-smoke hover:text-k-mustard">
+        <p className="text-[13.5px] truncate py-3.5 -mt-2.5 -mb-3.5">
+          <Link to={`/profile/${film.uploaderId}`} className="py-3.5 font-bold underline underline-offset-4 decoration-k-smoke hover:text-k-mustard">
             {film.uploader?.name ?? 'Unknown filmmaker'}
           </Link>
           {film.uploader?.school && <span className="text-k-sand"> · {film.uploader.school}</span>}
@@ -21,7 +21,7 @@ export function ClipInfo({ film, onLook, className }: { film: Film; onLook: (loo
       </div>
       {film.shotNote ? (
         <p className="text-[14px] leading-snug">
-          <b className="block text-k-mustard text-[12.5px]">How we shot it</b>
+          <b className="block text-k-mustard text-[13px]">How we shot it</b>
           <span className="line-clamp-3 lg:line-clamp-none">{film.shotNote}</span>
         </p>
       ) : film.description ? (
@@ -30,7 +30,7 @@ export function ClipInfo({ film, onLook, className }: { film: Film; onLook: (loo
       {!!film.looks?.length && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="More films that look like this">
           {film.looks.map((l) => (
-            <button key={l} type="button" onClick={() => onLook(l)} className="press min-h-[34px] px-2.5 border border-k-sand text-[12.5px] font-semibold hover:border-k-mustard hover:text-k-mustard">
+            <button key={l} type="button" onClick={() => onLook(l)} className="press min-h-[44px] px-2.5 border border-k-sand text-[13px] font-semibold hover:border-k-mustard hover:text-k-mustard">
               {l}
             </button>
           ))}

@@ -108,6 +108,9 @@
 
   h1, h2, h3 { text-wrap: balance; }
 
+  /* Under 16px, iPhones zoom the page when a field is tapped. */
+  input, textarea, select { font-size: 16px; }
+
   :focus-visible {
     outline: 2px solid hsl(var(--hot));
     outline-offset: 2px;
@@ -168,22 +171,23 @@
   .slate-cell {
     font-family: Archivo, 'IBM Plex Sans Arabic', Arial, sans-serif;
     font-variant-numeric: tabular-nums;
-    font-size: 11px;
+    font-size: 13px;
     line-height: 1.4;
     padding: 5px 8px;
   }
   .slate-cell b {
-    display: block;
+    /* Two lines, so "Neo-Noir · Thriller" isn't cut off. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     font-size: 13px;
     font-weight: 700;
-    white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
   }
   /* Phones: the narrow cut of Archivo keeps "Documentary" on one line */
   @media (max-width: 639px) {
     .slate-cell { padding: 5px 7px; }
-    .slate-cell b { font-size: 12px; font-stretch: 74%; }
+    .slate-cell b { font-size: 13px; font-stretch: 74%; }
   }
 
   /* ─── Inputs ───────────────────────────────────────────────────────── */
@@ -192,7 +196,7 @@
     border: 1.5px solid hsl(var(--foreground));
     min-height: 48px;
     padding: 0 12px;
-    font-size: 15px;
+    font-size: 16px;
     border-radius: 0;
     outline: none;
   }

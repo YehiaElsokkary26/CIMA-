@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cn, formatRuntime } from '@/lib/utils'
-import { posterColors, stillKindFor } from '@/lib/klaket'
+import { artSeed, posterColors, stillKindFor } from '@/lib/klaket'
 import type { Film } from '@/types'
 import Still from './Still'
 
@@ -32,7 +32,7 @@ export function FilmStill({ film, className, eager = false }: {
           <div className="halftone absolute inset-0 opacity-30 mix-blend-multiply" aria-hidden="true" />
         </>
       ) : (
-        <Still kind={stillKindFor(film.id)} className="absolute inset-0" />
+        <Still kind={stillKindFor(artSeed(film))} className="absolute inset-0" />
       )}
     </div>
   )
@@ -53,7 +53,7 @@ export function PosterCard({
   /** Mustard ring to point out a just-published film */
   highlighted?: boolean
 }) {
-  const c = posterColors(film.id)
+  const c = posterColors(artSeed(film))
   return (
     <Link
       id={domId}
@@ -68,12 +68,12 @@ export function PosterCard({
       <div className="relative m-2 mb-0 border-[1.5px] border-k-ink aspect-[4/5]">
         <FilmStill film={film} className="absolute inset-0" />
         {film.genre?.[0] && (
-          <span className="k-label absolute end-1 top-1 text-[11px] bg-k-ink text-k-paper px-1 py-px">
+          <span className="k-label absolute end-1 top-1 text-[13px] bg-k-ink text-k-paper px-1 py-px">
             {film.genre[0]}
           </span>
         )}
         {film.isFilmOfTheWeek && (
-          <span className="k-label absolute start-1 top-1 text-[11px] bg-k-mustard text-k-ink px-1 py-px font-semibold">
+          <span className="k-label absolute start-1 top-1 text-[13px] bg-k-mustard text-k-ink px-1 py-px font-semibold">
             ★ FOTW
           </span>
         )}
@@ -82,7 +82,7 @@ export function PosterCard({
         <span className="k-display text-[14px] leading-[1.05] line-clamp-2 uppercase" style={{ fontStretch: '115%' }}>
           {film.title}
         </span>
-        <span className="k-label text-[11px] mt-1 truncate">
+        <span className="k-label text-[13px] mt-1 truncate">
           {[film.uploader?.name ?? 'Unknown', film.runtime ? formatRuntime(film.runtime) : film.year].filter(Boolean).join(' · ')}
         </span>
       </div>

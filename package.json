@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "server": "npm --prefix server run dev",
     "postinstall": "npm --prefix server install --no-audit --no-fund",
-    "test": "npm --prefix server test",
+    "test": "npm run test:web && npm --prefix server test",
+    "test:web": "node server/node_modules/vitest/vitest.mjs run --root . --config tests/vitest.config.mjs",
     "dev:local": "npm --prefix server run local"
   },
   "dependencies": {

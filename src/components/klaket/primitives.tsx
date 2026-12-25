@@ -128,7 +128,7 @@ export function SectionHeader({ title, action, meta, className }: SectionHeaderP
         {title}
       </h2>
       {action ? (
-        <Link to={action.to} className="k-label text-[13px] font-semibold hover:text-hot shrink-0">
+        <Link to={action.to} className="k-label text-[13px] font-semibold hover:text-hot shrink-0 relative after:absolute after:content-[''] after:inset-x-0 after:-inset-y-3.5">
           {action.label}
         </Link>
       ) : meta ? (

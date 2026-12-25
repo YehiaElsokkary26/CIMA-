@@ -5,7 +5,7 @@ import { uploadFile } from '@/lib/storage'
 import { toast } from '@/store/toastStore'
 import type { Film } from '@/types'
 
-function apiErrorMessage(err: unknown, fallback: string): string {
+export function apiErrorMessage(err: unknown, fallback: string): string {
   if (err && typeof err === 'object' && 'response' in err) {
     const response = err.response
     if (response && typeof response === 'object' && 'status' in response && response.status === 422 &&

@@ -16,7 +16,7 @@ const sizes = {
   xl: 'w-20 h-20 text-[22px]',
 }
 
-const TINTS = ['#C42320', '#1A6A65', '#3B342B', '#B0731A']
+const TINTS = ['#C42320', '#1A6A65', '#3B342B', '#8A5A12']
 
 function tintFor(name: string) {
   let h = 0

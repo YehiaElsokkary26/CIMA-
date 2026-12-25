@@ -21,7 +21,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
-          <label htmlFor={inputId} className="k-label text-[12.5px] font-semibold">
+          <label htmlFor={inputId} className="k-label text-[13px] font-semibold">
             {label}
             {(required || showRequired) && (
               <span className="ms-1 text-hot" aria-hidden="true">*</span>
@@ -43,7 +43,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="k-label text-[12px] font-semibold min-w-[64px] border-[1.5px] border-foreground bg-field hover:bg-muted"
+              className="k-label text-[13px] font-semibold min-w-[64px] border-[1.5px] border-foreground bg-field hover:bg-muted"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? 'Hide' : 'Show'}
@@ -52,7 +52,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error && (
-          <span className="flex items-center gap-1 k-label text-[12.5px] text-hot">
+          <span className="flex items-center gap-1 k-label text-[13px] text-hot">
             <AlertCircle size={12} className="shrink-0" />
             {error}
           </span>

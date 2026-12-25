@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { clipSource, clipStartFor } from '@/lib/klaket'
 import { CLIP_SECONDS } from '@/lib/looks'
 import { useAutoplay } from '@/hooks/useMediaQuery'
 import type { Film } from '@/types'
@@ -17,26 +18,27 @@ interface ClipMediaProps {
   fit?: 'frame' | 'fill'
   /** Show the tap-to-pause layer and the progress line. */
   controls?: boolean
-  /** The trailer won't play here, so there is no sound to offer. */
+  /** Nothing to play here, so there is no sound to offer. */
   onFail?: () => void
   className?: string
 }
 
 /**
- * Up to 30 seconds of a film's trailer on a loop, from the moment its maker
- * chose. Without a trailer (or if it won't load) the poster drifts instead.
+ * A short clip on a loop: the trailer from the moment its maker chose, or a
+ * piece of the film when there is no trailer. With neither, the poster drifts.
  */
 export default function ClipMedia({ film, active, near = false, muted = true, fit = 'frame', controls = false, onFail, className }: ClipMediaProps) {
   const autoplay = useAutoplay()
   const video = useRef<HTMLVideoElement>(null)
   const bar = useRef<HTMLDivElement>(null)
-  const startAt = useRef(film.clipStart ?? 0)
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const startAt = useRef(0)
+  const [failed, setFailed] = useState<string[]>([])
   const [ready, setReady] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [upright, setUpright] = useState(false)
 
-  const src = film.trailerUrl && failedSrc !== film.trailerUrl ? film.trailerUrl : undefined
+  const source = clipSource(film, failed)
+  const src = source?.src
   const mounted = !!src && (active || near)
 
   const play = () => {
@@ -92,9 +94,7 @@ export default function ClipMedia({ film, active, near = false, muted = true, fi
   const onMeta = (e: React.SyntheticEvent<HTMLVideoElement>) => {
     const v = e.currentTarget
     setUpright(v.videoHeight > v.videoWidth)
-    // A start point past the end (the trailer was swapped) falls back to 0.
-    const start = film.clipStart ?? 0
-    startAt.current = isFinite(v.duration) && start >= v.duration - 1 ? 0 : start
+    startAt.current = clipStartFor(source?.from ?? 'trailer', film.clipStart, v.duration)
     if (startAt.current) v.currentTime = startAt.current
   }
 
@@ -119,6 +119,11 @@ export default function ClipMedia({ film, active, near = false, muted = true, fi
           src && frame && ready && 'scale-110 blur-lg brightness-50',
         )}
       />
+      {source?.from !== 'trailer' && (
+        <span className="absolute start-2 top-2 px-2 py-0.5 bg-k-ink text-k-paper text-[13px] font-semibold">
+          {source ? 'From the film' : 'No clip yet'}
+        </span>
+      )}
       {mounted && (
         <video
           ref={video}
@@ -138,8 +143,10 @@ export default function ClipMedia({ film, active, near = false, muted = true, fi
             if (active) play()
           }}
           onError={() => {
-            setFailedSrc(film.trailerUrl ?? null)
-            onFail?.()
+            if (!src) return
+            const next = [...failed, src]
+            setFailed(next)
+            if (!clipSource(film, next)) onFail?.()
           }}
           className={cn(
             'absolute inset-0 w-full h-full transition-opacity duration-200',

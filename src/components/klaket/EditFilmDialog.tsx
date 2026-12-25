@@ -115,11 +115,11 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
           {error && <FormError message={error} />}
           <Input ref={firstRef} label="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
           <label className="flex flex-col gap-1.5">
-            <span className="k-label text-[12.5px] font-semibold">Logline</span>
+            <span className="k-label text-[13px] font-semibold">Logline</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={2000} className="input-k py-3 resize-none leading-relaxed" />
           </label>
           <fieldset className="flex flex-col gap-2">
-            <legend className="k-label text-[12.5px] font-semibold mb-1">Genre</legend>
+            <legend className="k-label text-[13px] font-semibold mb-1">Genre</legend>
             <div className="flex flex-wrap gap-1.5">
               {GENRES.map((g) => {
                 const on = genres.includes(g)
@@ -129,7 +129,7 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggleGenre(g)}
-                    className={cn('press min-h-[36px] px-2.5 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold', on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
+                    className={cn('press min-h-[44px] px-2.5 border-[1.5px] border-foreground k-label text-[13px] font-semibold', on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
                   >
                     {g}
                   </button>
@@ -146,7 +146,7 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
             <TrailerField src={trailerSrc} clipStart={clipStart} onClipStart={setClipStart} onPick={pickTrailer} onRemove={removeTrailer} disabled={update.isPending} />
             <LookFields looks={looks} onLooks={setLooks} shotNote={shotNote} onShotNote={setShotNote} />
           </div>
-          <p className="text-[12.5px] text-muted-foreground">To change the film itself or its poster, delete the film and upload it again.</p>
+          <p className="text-[13px] text-muted-foreground">To change the film itself or its poster, delete the film and upload it again.</p>
         </div>
         <div className="grid grid-cols-2 border-t-[1.5px] border-foreground">
           <button type="button" onClick={onClose} disabled={update.isPending} className="min-h-[50px] font-extrabold text-[13px] border-e-[1.5px] border-foreground hover:bg-foreground/5">

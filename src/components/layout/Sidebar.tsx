@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Bell, LogOut, Moon, Settings, Sun, User, Users } from 'lucide-react'
+import { Bell, LogOut, Moon, Settings, Sun } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useAuth } from '@/hooks/useAuth'
@@ -21,9 +21,7 @@ export default function Sidebar() {
 
   const links = [
     ...mainNav(user?.role === 'filmmaker'),
-    { to: '/crew', label: 'Crew', icon: Users },
     { to: '/notifications', label: 'Notifications', icon: Bell },
-    { to: '/profile/me', label: 'Profile', icon: User },
     { to: '/settings', label: 'Settings', icon: Settings },
   ]
 
@@ -68,14 +66,14 @@ export default function Sidebar() {
             <Avatar name={user.name} src={user.avatarUrl} size="sm" />
             <div className="min-w-0">
               <p className="text-[13px] font-bold truncate">{user.name}</p>
-              <p className="k-label capitalize text-[11.5px] text-muted-foreground">{user.role}</p>
+              <p className="k-label capitalize text-[13px] text-muted-foreground">{user.role}</p>
             </div>
           </div>
         )}
         <button
           type="button"
           onClick={toggleDarkMode}
-          className="flex items-center gap-2.5 min-h-[40px] k-label text-[12.5px] hover:text-hot"
+          className="flex items-center gap-2.5 min-h-[44px] k-label text-[13px] hover:text-hot"
         >
           {isDarkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           {isDarkMode ? 'Newsprint theme' : 'Screening room theme'}
@@ -83,7 +81,7 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={() => logout()}
-          className="flex items-center gap-2.5 min-h-[40px] k-label text-[12.5px] hover:text-hot"
+          className="flex items-center gap-2.5 min-h-[44px] k-label text-[13px] hover:text-hot"
         >
           <LogOut size={15} aria-hidden="true" />
           Sign out

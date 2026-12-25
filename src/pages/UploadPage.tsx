@@ -4,7 +4,7 @@ import { ArrowLeft, Clapperboard, ImagePlus, X } from 'lucide-react'
 import { useUploadFilm } from '@/hooks/useFilms'
 import { GENRES, cn } from '@/lib/utils'
 import { CREW_ROLES } from '@/lib/crewRoles'
-import { posterColors, weekNumber } from '@/lib/klaket'
+import { artSeed, posterColors, weekNumber } from '@/lib/klaket'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import { fileSize, tooBigMessage, uploadLimitMB } from '@/lib/storage'
@@ -138,8 +138,8 @@ export default function UploadPage() {
           ? 'Pick at least one scene.'
           : yearError ?? ''
       : 'Add your video file to continue.'
-  const previewId = title || 'new'
-  const c = posterColors(previewId)
+  // Same artwork the published film will get.
+  const c = posterColors(artSeed({ title }))
 
   return (
     <div className="min-h-full">
@@ -170,7 +170,7 @@ export default function UploadPage() {
                 i === step && 'bg-k-red text-k-paper',
               )}
             >
-              <span className={cn('k-label text-[11px]', i <= step && 'text-k-mustard')}>
+              <span className={cn('k-label text-[13px]', i < step && 'text-k-mustard')}>
                 {String(i + 1).padStart(2, '0')}
                 {i < step ? ' ✓' : ''}
               </span>
@@ -188,9 +188,9 @@ export default function UploadPage() {
             <div className="slate-cell">Roll<b className="text-k-mustard">{user?.school ?? year}</b></div>
           </div>
           <div className="px-3 py-2.5">
-            <span className="k-label text-[11px] text-k-sand">Prod. title</span>
+            <span className="k-label text-[13px] text-k-sand">Prod. title</span>
             <p className="k-display text-[24px] uppercase break-words">{title || 'Untitled'}</p>
-            {uploaderRole && <span className="k-label text-[11.5px] text-k-sand">{uploaderRole} · {user?.name}</span>}
+            {uploaderRole && <span className="k-label text-[13px] text-k-sand">{uploaderRole} · {user?.name}</span>}
           </div>
         </section>
 
@@ -198,7 +198,7 @@ export default function UploadPage() {
           <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
             <Input label="Title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Salt and Iron" required maxLength={80} />
             <fieldset className="flex flex-col gap-2">
-              <legend className="k-label text-[12.5px] font-semibold mb-2">
+              <legend className="k-label text-[13px] font-semibold mb-2">
                 Scene (genre) <span className="text-hot" aria-hidden="true">*</span>
               </legend>
               <div className="flex flex-wrap gap-1.5">
@@ -209,7 +209,7 @@ export default function UploadPage() {
                     aria-pressed={genres.includes(g)}
                     onClick={() => toggleGenre(g)}
                     className={cn(
-                      'k-label text-[13px] font-semibold px-3 min-h-[38px] border-[1.5px] border-foreground press',
+                      'k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground press',
                       genres.includes(g) ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                     )}
                   >
@@ -230,14 +230,14 @@ export default function UploadPage() {
               <Input label="Runtime (minutes)" type="number" inputMode="numeric" value={runtime} onChange={(e) => setRuntime(e.target.value)} min={1} placeholder="e.g. 12" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="uploader-role" className="k-label text-[12.5px] font-semibold">Your credit on this film</label>
+              <label htmlFor="uploader-role" className="k-label text-[13px] font-semibold">Your credit on this film</label>
               <select id="uploader-role" value={uploaderRole} onChange={(e) => setUploaderRole(e.target.value)} className="input-k">
                 <option value="">Choose a role (optional)</option>
                 {CREW_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="synopsis" className="k-label text-[12.5px] font-semibold">Synopsis</label>
+              <label htmlFor="synopsis" className="k-label text-[13px] font-semibold">Synopsis</label>
               <textarea
                 id="synopsis"
                 value={description}
@@ -247,7 +247,7 @@ export default function UploadPage() {
                 placeholder="One or two sentences: who, where, what’s at stake."
                 className="input-k py-3 resize-none leading-relaxed"
               />
-              <span className="k-label text-[11.5px] text-muted-foreground self-end">{description.length}/600</span>
+              <span className="k-label text-[13px] text-muted-foreground self-end">{description.length}/600</span>
             </div>
           </form>
         )}
@@ -261,19 +261,19 @@ export default function UploadPage() {
             >
               <Clapperboard size={28} aria-hidden="true" />
               <b className="text-[15px]">{videoFile ? 'Replace video file' : 'Choose a video file'}</b>
-              <span className="k-label text-[12px] text-muted-foreground">MP4, MOV or WebM · up to {uploadLimitMB('films')} MB</span>
+              <span className="k-label text-[13px] text-muted-foreground">MP4, MOV or WebM · up to {uploadLimitMB('films')} MB</span>
               <input id="video-file" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" onChange={pickVideo} className="sr-only" />
             </label>
             {videoFile && (
               <div className="border-[1.5px] border-foreground bg-card px-3 py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <b className="text-[14px] block truncate">{videoFile.name}</b>
-                  <span className="k-label text-[11.5px] text-muted-foreground">
+                  <span className="k-label text-[13px] text-muted-foreground">
                     {fileSize(videoFile.size)}
                     {runtime ? ` · ${runtime} min` : ''}
                   </span>
                 </div>
-                <span className="k-label text-[12px] font-semibold text-secondary dark:text-k-mustard shrink-0">✓ Ready</span>
+                <span className="k-label text-[13px] font-semibold text-secondary dark:text-k-mustard shrink-0">✓ Ready</span>
               </div>
             )}
 
@@ -282,7 +282,7 @@ export default function UploadPage() {
                 {thumbPreview ? (
                   <img src={thumbPreview} alt="Poster frame preview" className="w-full h-full object-cover" />
                 ) : (
-                  <FilmStill film={{ id: previewId, title }} className="w-full h-full" />
+                  <FilmStill film={{ id: 'preview', title }} className="w-full h-full" />
                 )}
               </div>
               <div className="flex flex-col gap-2">
@@ -292,7 +292,7 @@ export default function UploadPage() {
                 </p>
                 <label
                   htmlFor="thumb-file"
-                  className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot"
+                  className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot"
                 >
                   <ImagePlus size={15} aria-hidden="true" />
                   {thumbFile ? 'Change image' : 'Add image'}
@@ -316,13 +316,13 @@ export default function UploadPage() {
                 {thumbPreview ? (
                   <img src={thumbPreview} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  <FilmStill film={{ id: previewId, title }} className="w-full h-full" />
+                  <FilmStill film={{ id: 'preview', title }} className="w-full h-full" />
                 )}
               </div>
               <div className="p-3 flex flex-col gap-1 min-w-0">
-                <span className="k-label text-[11.5px]" style={{ color: c.title }}>Your afeesh</span>
+                <span className="k-label text-[13px]" style={{ color: c.title }}>Your afeesh</span>
                 <b className="k-display text-[20px] uppercase break-words">{title}</b>
-                <span className="k-label text-[11.5px] mt-auto leading-relaxed">
+                <span className="k-label text-[13px] mt-auto leading-relaxed">
                   {genres.join(' · ')}
                   <br />
                   {uploaderRole || 'Dir.'} {user?.name}
@@ -348,14 +348,14 @@ export default function UploadPage() {
                 >
                   <div className="h-full bg-k-red transition-all" style={{ width: `${progress.value}%` }} />
                 </div>
-                <span className="k-label text-[12.5px] text-muted-foreground">{progress.status} · {progress.value}%</span>
+                <span className="k-label text-[13px] text-muted-foreground">{progress.status} · {progress.value}%</span>
               </div>
             )}
           </div>
         )}
 
         <div className="flex flex-col gap-1.5 pt-2 pb-4">
-          {!canNext && blocker && <span className="k-label text-[12.5px] text-muted-foreground">{blocker}</span>}
+          {!canNext && blocker && <span className="k-label text-[13px] text-muted-foreground">{blocker}</span>}
           {step < 2 ? (
             <button
               type="button"

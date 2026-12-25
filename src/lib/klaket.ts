@@ -1,5 +1,23 @@
 import type { Film } from '@/types'
 import { getCurrentWeekKey } from './votingUtils'
+import { CLIP_SECONDS } from './looks'
+
+/** What Explore plays: the trailer, or without one, a piece of the film itself. */
+export function clipSource(film: { trailerUrl?: string; videoUrl?: string }, failed: string[] = []) {
+  if (film.trailerUrl && !failed.includes(film.trailerUrl)) return { src: film.trailerUrl, from: 'trailer' as const }
+  if (film.videoUrl && !failed.includes(film.videoUrl)) return { src: film.videoUrl, from: 'film' as const }
+  return null
+}
+
+/**
+ * The second a clip starts at: the maker's choice for a trailer; for a film,
+ * a little way in, past the titles and the black.
+ */
+export function clipStartFor(from: 'trailer' | 'film', clipStart: number | undefined, duration: number) {
+  if (!Number.isFinite(duration)) return from === 'trailer' ? clipStart ?? 0 : 0
+  if (from === 'trailer') return (clipStart ?? 0) >= duration - 1 ? 0 : clipStart ?? 0
+  return Math.max(0, Math.min(duration * 0.15, duration - CLIP_SECONDS))
+}
 
 /** Illustrated still scenes, see components/klaket/Still.tsx */
 export const STILL_KINDS = ['smith', 'tram', 'koshary', 'delta', 'rooftop', 'mother', 'ful'] as const
@@ -9,6 +27,21 @@ function hash(s: string): number {
   let h = 0
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0
   return Math.abs(h)
+}
+
+/**
+ * What a film's artwork is drawn from. The title, not the id: the id only exists
+ * once the film is published, and the upload preview has to match it.
+ */
+export function artSeed(film: { title: string }): string {
+  return film.title.trim()
+}
+
+/** What the play button can offer. null when there is no video at all. */
+export function playbackFor(film: Pick<Film, 'videoUrl' | 'trailerUrl' | 'runtime'>) {
+  if (film.videoUrl) return { src: film.videoUrl, full: true, label: film.runtime ? `Play ${film.runtime} min` : 'Play film' }
+  if (film.trailerUrl) return { src: film.trailerUrl, full: false, label: 'Play trailer' }
+  return null
 }
 
 /** Stable illustrated still for a film that has no thumbnail. */

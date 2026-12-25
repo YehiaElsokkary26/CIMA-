@@ -21,6 +21,19 @@ const shotNote = shortText(140)
 
 export const uuidParam = z.string().uuid()
 
+const distinct = <T>(list: T[]) => [...new Set(list)]
+
+export const createEventSchema = z.object({
+  name:       z.string().trim().min(2).max(100),
+  tagline:    shortText(200).optional(),
+  startsAt:   z.string().datetime(),
+  endsAt:     z.string().datetime(),
+  categories: z.array(z.string().trim().min(2).max(60)).max(20).transform(distinct).pipe(z.array(z.string()).min(1).max(10)),
+  filmIds:    z.array(z.string().uuid()).max(100).transform(distinct).pipe(z.array(z.string()).min(2).max(60)),
+}).refine((e) => Date.parse(e.endsAt) > Date.parse(e.startsAt), { message: 'Voting must end after it starts', path: ['endsAt'] })
+
+export const eventVoteSchema = z.object({ filmId: z.string().uuid() })
+
 // ---- schemas ----------------------------------------------------------------
 
 export const rateFilmSchema = z.object({

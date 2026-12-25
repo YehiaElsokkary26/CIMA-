@@ -11,6 +11,7 @@ import { PageTitle, SectionHeader } from '@/components/klaket/primitives'
 import Button from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import EmptyState from '@/components/ui/EmptyState'
+import EventsAdmin from '@/components/admin/EventsAdmin'
 
 type Action = ResolveInput['action']
 const KIND = { film: 'Film', note: 'Note', user: 'Person' } as const
@@ -64,15 +65,15 @@ export default function AdminPage() {
               {reports.data.map((r) => (
                 <li key={`${r.targetType}-${r.targetId}`} className="border-[1.5px] border-foreground bg-card">
                   <div className="p-3.5 flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2 k-label text-[12.5px] font-semibold">
+                    <div className="flex items-center justify-between gap-2 k-label text-[13px] font-semibold">
                       <span className="text-hot">{KIND[r.targetType]} · {plural(r.count, 'report')}</span>
                       <span className="text-muted-foreground">{formatTimeAgo(r.firstAt)}</span>
                     </div>
                     <p className="text-[16px] font-bold break-words">{r.label}</p>
                     <p className="text-[13px] flex flex-wrap gap-x-3">
                       {r.owner && r.targetType !== 'user' && <span className="text-muted-foreground">By {r.owner.name}</span>}
-                      {r.filmId && <Link to={`/film/${r.filmId}`} className="font-semibold underline underline-offset-2">Open the film</Link>}
-                      {r.owner && <Link to={`/profile/${r.owner.id}`} className="font-semibold underline underline-offset-2">Open their profile</Link>}
+                      {r.filmId && <Link to={`/film/${r.filmId}`} className="font-semibold underline underline-offset-2 relative after:absolute after:content-[''] after:inset-x-0 after:-inset-y-3.5">Open the film</Link>}
+                      {r.owner && <Link to={`/profile/${r.owner.id}`} className="font-semibold underline underline-offset-2 relative after:absolute after:content-[''] after:inset-x-0 after:-inset-y-3.5">Open their profile</Link>}
                     </p>
                     <ul className="flex flex-col gap-1 border-t border-rule pt-2">
                       {r.reports.map((x, i) => (
@@ -84,16 +85,16 @@ export default function AdminPage() {
                     </ul>
                   </div>
                   <div className="flex border-t-[1.5px] border-foreground divide-x-[1.5px] divide-foreground">
-                    <button type="button" disabled={resolve.isPending} onClick={() => run(r, 'dismiss')} className="press flex-1 min-h-[46px] font-extrabold text-[12.5px] hover:bg-foreground/5 disabled:opacity-60">
+                    <button type="button" disabled={resolve.isPending} onClick={() => run(r, 'dismiss')} className="press flex-1 min-h-[46px] font-extrabold text-[13px] hover:bg-foreground/5 disabled:opacity-60">
                       DISMISS
                     </button>
                     {r.targetType !== 'user' && (
-                      <button type="button" disabled={resolve.isPending} onClick={() => setConfirm({ report: r, action: 'remove' })} className="press flex-1 min-h-[46px] font-extrabold text-[12.5px] text-hot hover:bg-hot/10 disabled:opacity-60">
+                      <button type="button" disabled={resolve.isPending} onClick={() => setConfirm({ report: r, action: 'remove' })} className="press flex-1 min-h-[46px] font-extrabold text-[13px] text-hot hover:bg-hot/10 disabled:opacity-60">
                         REMOVE {KIND[r.targetType].toUpperCase()}
                       </button>
                     )}
                     {r.owner && !r.owner.isAdmin && !r.owner.suspended && (
-                      <button type="button" disabled={resolve.isPending} onClick={() => setConfirm({ report: r, action: 'suspend' })} className="press flex-1 min-h-[46px] font-extrabold text-[12.5px] text-hot hover:bg-hot/10 disabled:opacity-60">
+                      <button type="button" disabled={resolve.isPending} onClick={() => setConfirm({ report: r, action: 'suspend' })} className="press flex-1 min-h-[46px] font-extrabold text-[13px] text-hot hover:bg-hot/10 disabled:opacity-60">
                         SUSPEND
                       </button>
                     )}
@@ -104,6 +105,8 @@ export default function AdminPage() {
           )}
         </section>
 
+        <EventsAdmin />
+
         {!!suspended.data?.length && (
           <section className="flex flex-col gap-2" aria-label="Suspended accounts">
             <SectionHeader title="SUSPENDED" meta={plural(suspended.data.length, 'account')} />
@@ -112,13 +115,13 @@ export default function AdminPage() {
                 <li key={p.id} className="flex items-center justify-between gap-3 p-3 border-b border-rule last:border-b-0">
                   <span className="min-w-0 flex flex-col">
                     <b className="text-[14px] truncate">{p.name}</b>
-                    <span className="text-[12.5px] text-muted-foreground truncate">{p.email} · {formatTimeAgo(p.suspendedAt)}</span>
+                    <span className="text-[13px] text-muted-foreground truncate">{p.email} · {formatTimeAgo(p.suspendedAt)}</span>
                   </span>
                   <button
                     type="button"
                     disabled={restore.isPending}
                     onClick={() => restore.mutate(p.id, { onSuccess: () => toast.success(`${p.name} can sign in again.`) })}
-                    className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                    className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
                   >
                     Restore
                   </button>

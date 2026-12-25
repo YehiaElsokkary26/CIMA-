@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Loader2, Trophy, X } from 'lucide-react'
 import { useFeaturedFilm } from '@/hooks/useFilms'
 import { timecode, weekNumber } from '@/lib/klaket'
+import { previousWeekKey } from '@/lib/votingUtils'
 import type { Film } from '@/types'
 import { FilmStill } from '@/components/klaket/FilmCards'
 import EmptyState from '@/components/ui/EmptyState'
@@ -108,7 +109,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
         >
           <X size={20} aria-hidden="true" />
         </button>
-        <span className="k-label text-[13px] text-k-mustard font-semibold">Week {weekNumber()} · Film of the week</span>
+        <span className="k-label text-[13px] text-k-mustard font-semibold">Week {weekNumber(previousWeekKey())} · Film of the week</span>
         <span className="w-11" />
       </header>
 
@@ -126,13 +127,13 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
               <div className="absolute top-1/2 -left-2.5 -right-2.5 h-0.5 -translate-y-px bg-k-paper" />
               <div className="absolute inset-0 flex items-center justify-center">
                 <span className="font-black text-[110px] leading-none bg-k-ink px-2.5">
-                  {phase === 'ready' ? weekNumber() : n}
+                  {phase === 'ready' ? weekNumber(previousWeekKey()) : n}
                 </span>
               </div>
             </div>
             <div className="text-center flex flex-col gap-1">
-              <span lang="ar" className="k-poster text-[34px] text-k-mustard">مين كسب الأسبوع ده؟</span>
-              <span className="text-[15px] text-k-sand">Who won this week?</span>
+              <span lang="ar" className="k-poster text-[34px] text-k-mustard">مين كسب الأسبوع اللي فات؟</span>
+              <span className="text-[15px] text-k-sand">Who won last week’s vote?</span>
             </div>
           </div>
         ) : (
@@ -141,11 +142,11 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
             <div className="bg-k-teal border-2 border-k-paper flex flex-col">
               <FilmStill film={winner} className="h-[280px] sm:h-[340px] border-b-2 border-k-paper" />
               <div className="p-3 flex flex-col gap-1">
-                <span className="k-label text-[12.5px] text-k-mustard font-semibold">
+                <span className="k-label text-[13px] text-k-mustard font-semibold">
                   ★ Winner · {plural(winner.winningVotes ?? 0, 'vote')}
                 </span>
                 <h1 className="k-display text-[28px] sm:text-[36px] uppercase">{winner.title}</h1>
-                <span className="k-label text-[12px] mt-1">
+                <span className="k-label text-[13px] mt-1">
                   Dir. {winner.uploader?.name ?? 'Unknown'}
                   {winner.uploader?.school ? ` · ${winner.uploader.school}` : ''}
                   {winner.runtime ? ` · ${timecode(winner.runtime * 60).slice(3, 8)}` : ''}
@@ -174,7 +175,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
               style={{ fontStretch: '120%' }}
             >
               <span>OPEN THE ENVELOPE</span>
-              <span className="k-label text-[13px] font-normal text-k-mustard">Roll it</span>
+              <span className="k-label text-[13px] font-normal">Roll it</span>
             </button>
           )}
           {phase === 'done' && (

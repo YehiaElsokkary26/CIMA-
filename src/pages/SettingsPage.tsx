@@ -98,7 +98,7 @@ export default function SettingsPage() {
                 <span className={cn('w-8 h-8 border-[1.5px] border-current shrink-0', t.swatch)} aria-hidden="true" />
                 <span className="flex flex-col">
                   <b className="text-[14px]">{t.label}</b>
-                  <span className="k-label text-[11.5px] opacity-80">{t.note}</span>
+                  <span className="k-label text-[13px] opacity-80">{t.note}</span>
                 </span>
               </button>
             ))}
@@ -120,7 +120,7 @@ export default function SettingsPage() {
               type="button"
               onClick={() => (isFilmmaker ? setConfirmRole(true) : switchRole())}
               disabled={updateRole.isPending}
-              className="press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+              className="press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
             >
               {updateRole.isPending ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : isFilmmaker ? <Eye size={14} aria-hidden="true" /> : <Camera size={14} aria-hidden="true" />}
               {isFilmmaker ? 'Switch to viewer' : 'Become a filmmaker'}
@@ -159,7 +159,7 @@ export default function SettingsPage() {
         </section>
 
         <LegalLinks className="-mb-5" />
-        <p className="k-label text-[12px] text-muted-foreground text-center">Klaket v0.1.0 · كلاكيت</p>
+        <p className="k-label text-[13px] text-muted-foreground text-center">Klaket v0.1.0 · كلاكيت</p>
       </div>
 
       {confirmRole && (
@@ -204,7 +204,7 @@ function BlockedPeople() {
               type="button"
               disabled={setBlocked.isPending}
               onClick={() => setBlocked.mutate({ userId: p.id, blocked: false }, { onSuccess: () => toast.success(`${p.name} is unblocked.`) })}
-              className="press min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[12.5px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+              className="press min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
             >
               Unblock
             </button>

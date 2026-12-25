@@ -11,7 +11,7 @@ export default function Badge({ children, variant = 'default', className }: Badg
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 k-label text-[11.5px] font-semibold px-1.5 py-[2px]',
+        'inline-flex items-center gap-1 k-label text-[13px] font-semibold px-1.5 py-[2px]',
         variant === 'film' && 'bg-k-ink text-k-paper',
         variant === 'crew' && 'bg-k-teal text-k-paper',
         variant === 'live' && 'bg-k-mustard text-k-ink',

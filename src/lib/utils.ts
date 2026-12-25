@@ -6,6 +6,12 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /** "1 vote", "3 votes", "1,200 films": a count with the right word. */
+/** The API says this thing doesn't exist (or the address isn't a real id). */
+export function isNotFound(err: unknown): boolean {
+  const res = (err as { response?: { status?: number; data?: { code?: string } } } | null)?.response
+  return res?.status === 404 || res?.data?.code === 'INVALID_ID'
+}
+
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`
 }

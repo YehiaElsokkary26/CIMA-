@@ -8,6 +8,7 @@ import { notFound, AppError } from '../lib/errors'
 import { perPerson } from '../lib/limits'
 import { createNotification } from '../lib/notify'
 import { filmOpenSql, notBlockedSql } from '../lib/moderation'
+import { assertCanVote } from '../lib/voting'
 import { VOTE_WEEK_SQL, getFilm, getOrPickFilmOfTheWeek, listFilms, listPastWinners, type FilmSort } from '../lib/films'
 
 const router = Router()
@@ -17,18 +18,6 @@ const noteLimit = perPerson(30, 10, 'That’s a lot of notes at once. Try again 
 const ratingLimit = perPerson(120, 10, 'That’s a lot of ratings at once. Try again in a few minutes.')
 const saveLimit = perPerson(120, 10, 'That’s a lot of saving at once. Try again in a few minutes.')
 const FILMS_PER_PERSON = 50
-
-/** Voting waits this long after sign-up, so new accounts can't be made just to swing a vote. */
-const VOTE_AFTER_HOURS = 24
-
-/** Confirmed email, and not brand new. Doesn't rely on Supabase's own "Confirm email" setting. */
-function assertCanVote(req: AuthRequest) {
-  if (!req.emailConfirmed) throw new AppError('Confirm your email address before you vote', 403, 'EMAIL_NOT_CONFIRMED')
-  const ageMs = Date.now() - new Date(req.accountCreatedAt ?? NaN).getTime()
-  if (!(ageMs >= VOTE_AFTER_HOURS * 60 * 60 * 1000)) {
-    throw new AppError(`New accounts can vote ${VOTE_AFTER_HOURS} hours after signing up`, 403, 'ACCOUNT_TOO_NEW')
-  }
-}
 
 // Stars are one per person per film. is_new is true only the first time.
 const SAVE_RATING = `
