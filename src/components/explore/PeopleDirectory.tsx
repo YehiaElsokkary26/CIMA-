@@ -5,6 +5,7 @@ import { useFilmmakers } from '@/hooks/useFilms'
 import { crewStatusFor, useAcceptCimaRequest, useCima, useSendCimaRequest } from '@/hooks/useCima'
 import { plural } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
+import { useAccountGate } from '@/hooks/useAccountGate'
 import { toast } from '@/store/toastStore'
 import type { User } from '@/types'
 import Avatar from '@/components/ui/Avatar'
@@ -17,6 +18,7 @@ import { Chips, SearchBox } from './Filters'
 /** Filmmakers to meet, with a call sheet button on each. */
 export default function PeopleDirectory() {
   const me = useAuthStore((s) => s.user)
+  const signedIn = useAccountGate()
   const [query, setQuery] = useState('')
   const [scene, setScene] = useState('All')
   const people = useFilmmakers()
@@ -39,7 +41,7 @@ export default function PeopleDirectory() {
   const openToCrew = peopleResults.filter((p) => p.lookingForCollaborators || p.openToCollab)
 
   const ask = (p: User) => {
-    if (busy) return
+    if (!signedIn() || busy) return
     const { status, requestId } = crewStatusFor(crewData, p.id, me?.id)
     if (status === 'received' && requestId) {
       acceptRequest.mutate(requestId, {

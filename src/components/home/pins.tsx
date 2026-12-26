@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bookmark, Play } from 'lucide-react'
 import { useToggleSave } from '@/hooks/useFilms'
+import { useAccountGate } from '@/hooks/useAccountGate'
 import { getWeekCountdown } from '@/lib/votingUtils'
 import { cn, plural } from '@/lib/utils'
 import { pinShape } from '@/lib/wall'
 import { toast } from '@/store/toastStore'
 import type { Film } from '@/types'
-import { FilmStill } from '@/components/klaket/FilmCards'
+import { FilmStill, TrailerTag } from '@/components/klaket/FilmCards'
 import { timeLeft, type FestivalEvent } from '@/lib/events'
 
 /** A film on the wall: mostly picture, with a save button on it. */
@@ -18,7 +19,9 @@ export function FilmPin({ film, saved, highlighted = false }: { film: Film; save
       <Link to={`/film/${film.id}`} className="press group block">
         <span className="relative block border-[1.5px] border-foreground">
           <FilmStill film={film} className={shape.className} />
-          {film.trailerUrl && (
+          {film.trailerOnly ? (
+            <TrailerTag className="absolute start-1.5 bottom-1.5" />
+          ) : film.trailerUrl && (
             <span className="absolute start-1.5 bottom-1.5 w-8 h-8 flex items-center justify-center bg-k-ink text-k-paper">
               <Play size={14} aria-hidden="true" />
             </span>
@@ -37,8 +40,10 @@ function SaveButton({ film, saved }: { film: Film; saved: boolean }) {
   // Show the tap straight away; the saved list catches up.
   const [wanted, setWanted] = useState<boolean | null>(null)
   const on = wanted ?? saved
+  const signedIn = useAccountGate()
 
   const save = () => {
+    if (!signedIn()) return
     setWanted(!on)
     toggle.mutate(!on, {
       onSuccess: () => toast.success(!on ? 'Saved to your profile.' : 'Removed from saved.'),
@@ -69,6 +74,7 @@ export function WinnerPin({ film }: { film: Film }) {
     <Link to={`/film/${film.id}`} aria-label={`Film of the week: ${film.title}`} className="press block bg-k-red text-k-paper border-[1.5px] border-foreground">
       <span className="block px-2.5 py-2 k-label text-[13px] font-semibold">★ Film of the week</span>
       <FilmStill film={film} eager className="aspect-[2/3] mx-2 border-[1.5px] border-k-ink" />
+      {film.trailerOnly && <TrailerTag className="inline-block mx-2.5 mt-2" />}
       <span className="block px-2.5 pt-2 pb-2.5">
         <span lang="ar" className="k-poster block text-[20px] text-k-mustard">فيلم الأسبوع</span>
         <b className="k-display block text-[20px] uppercase break-words">{film.title}</b>

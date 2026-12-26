@@ -1,13 +1,15 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
+import { rememberReturnPath } from '@/lib/returnPath'
 import { mainNav } from './navLinks'
 
 // Ink bar in both themes; the active tab turns mustard, Upload is a red slate button.
 export default function TabBar() {
   const role = useAuthStore((s) => s.role)
   const location = useLocation()
-  const links = mainNav(role === 'filmmaker')
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
+  const links = mainNav(role === 'filmmaker', isLoggedIn)
 
   return (
     <nav
@@ -33,6 +35,8 @@ export default function TabBar() {
               key={link.to}
               to={link.to}
               aria-current={active ? 'page' : undefined}
+              // Signing in brings them back to the screen they were on.
+              onClick={link.to === '/welcome' ? () => rememberReturnPath(location.pathname + location.search) : undefined}
               className={cn(
                 'flex flex-col items-center gap-[3px] pt-2.5 pb-3 min-h-[56px]',
                 active ? 'text-k-mustard' : 'text-k-paper hover:text-k-mustard/80',

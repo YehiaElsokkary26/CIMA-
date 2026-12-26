@@ -195,6 +195,8 @@ export function useUploadFilm() {
       thumbFile?: File | null
       trailerFile?: File | null
       title: string
+      logline: string
+      rights: boolean
       description: string
       genre: string[]
       runtime?: number
@@ -233,6 +235,8 @@ export function useUploadFilm() {
       updateProgress('Publishing film…')
       const { data } = await filmsApi.create({
         title: params.title,
+        logline: params.logline,
+        rights: params.rights,
         description: params.description,
         genre: params.genre,
         runtime: params.runtime,
@@ -294,6 +298,8 @@ export function useToggleSave(filmId: string) {
 type FilmChanges = Parameters<typeof filmsApi.update>[1] & {
   /** A new trailer to upload first. */
   trailerFile?: File
+  /** The full film, for a trailer-only post. */
+  videoFile?: File
   onProgress?: (fraction: number) => void
 }
 
@@ -301,7 +307,10 @@ export function useUpdateFilm(filmId: string) {
   const qc = useQueryClient()
   const userId = useAuthStore((s) => s.user?.id)
   return useMutation({
-    mutationFn: async ({ trailerFile, onProgress, ...data }: FilmChanges) => {
+    mutationFn: async ({ trailerFile, videoFile, onProgress, ...data }: FilmChanges) => {
+      if (videoFile) {
+        data.videoUrl = await uploadFile('films', videoFile, `${userId}/${Date.now()}-${videoFile.name}`, onProgress)
+      }
       if (trailerFile) {
         data.trailerUrl = await uploadFile('trailers', trailerFile, `${userId}/${Date.now()}-trailer-${trailerFile.name}`, onProgress)
       }

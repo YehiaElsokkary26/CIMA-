@@ -5,7 +5,8 @@ import { useEvent, useEvents, useEventVote } from '@/hooks/useEvents'
 import { pickEvent, timeLeft, type FestivalEventDetail } from '@/lib/events'
 import { cn, plural } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
-import { FilmStill } from '@/components/klaket/FilmCards'
+import { useAccountGate } from '@/hooks/useAccountGate'
+import { FilmStill, TrailerTag } from '@/components/klaket/FilmCards'
 import { SectionHeader, VoteCircle } from '@/components/klaket/primitives'
 import Button from '@/components/ui/Button'
 import EmptyState from '@/components/ui/EmptyState'
@@ -90,6 +91,7 @@ export default function Festival() {
 /** One award at a time: tap a frame to vote, tap another to move your vote. */
 function Ballot({ event }: { event: FestivalEventDetail }) {
   const userId = useAuthStore((s) => s.user?.id)
+  const signedIn = useAccountGate()
   const vote = useEventVote(event.id)
   const [awardId, setAwardId] = useState(event.categories[0]?.id)
   const open = event.status === 'open'
@@ -117,7 +119,9 @@ function Ballot({ event }: { event: FestivalEventDetail }) {
             ))}
           </div>
           <p className="text-[14px]" role="status">
-            {done === event.categories.length
+            {!userId
+              ? 'Sign in to vote in the awards.'
+              : done === event.categories.length
               ? 'You voted in every award. You can change a vote until voting closes.'
               : `Tap a film to give it ${award.name}. ${done} of ${plural(event.categories.length, 'award')} voted.`}
           </p>
@@ -132,13 +136,14 @@ function Ballot({ event }: { event: FestivalEventDetail }) {
               <button
                 type="button"
                 disabled={!open || own || vote.isPending}
-                onClick={() => vote.mutate({ categoryId: award.id, filmId: f.id })}
+                onClick={() => signedIn() && vote.mutate({ categoryId: award.id, filmId: f.id })}
                 aria-pressed={selected}
                 aria-label={own ? `${f.title}: your film, you can't vote for it` : `Give ${award.name} to ${f.title}`}
                 className="press flex flex-col gap-1 text-start disabled:cursor-default"
               >
                 <span className="relative block">
                   <FilmStill film={f} className={cn('aspect-[4/5] border-[1.5px] border-foreground', own && open && 'opacity-60')} />
+                  {f.trailerOnly && <TrailerTag className="absolute start-1 bottom-1" />}
                   {selected && <VoteCircle className="-left-2 -top-2 w-[calc(100%+16px)] h-[calc(100%+16px)]" />}
                 </span>
                 <b className="text-[14px] leading-tight line-clamp-2 break-words">{f.title}</b>

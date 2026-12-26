@@ -110,7 +110,7 @@ describe('storage', () => {
   })
 
   it('a film can only be published with files that exist', async () => {
-    const send = (videoUrl: string) => api().post('/api/films').set(a.auth).send({ title: 'Later', genre: ['Drama'], videoUrl })
+    const send = (videoUrl: string) => api().post('/api/films').set(a.auth).send({ title: 'Later', genre: ['Drama'], logline: 'One line.', rights: true, videoUrl })
     const ghost = await send(fileUrl(a, 'films', 'later.mp4'))
     expect(ghost.status).toBe(422)
     expect(ghost.body.code).toBe('FILE_MISSING')

@@ -43,8 +43,8 @@ export const db = {
 /** Register a signed-in user; requests send `Authorization: Bearer <token>`. */
 export function signIn(token: string, user: { id: string; email?: string; role?: 'filmmaker' | 'viewer' }) {
   state.users[token] = { id: user.id, email: user.email ?? `${user.id}@test.local`, user_metadata: { role: user.role }, email_confirmed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z' }
-  db.on(/SELECT role, is_admin, suspended_at FROM profiles WHERE id = \$1/, (params) =>
-    params[0] === user.id ? { rows: [{ role: user.role ?? 'viewer' }] } : { rows: [] },
+  db.on(/suspended_at FROM profiles WHERE id = \$1/, (params) =>
+    params[0] === user.id ? { rows: [{ role: user.role ?? 'viewer', consented: true }] } : { rows: [] },
   )
   return { Authorization: `Bearer ${token}` }
 }

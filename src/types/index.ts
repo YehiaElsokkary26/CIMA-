@@ -22,6 +22,8 @@ export interface User {
   topGenre?: string
   /** Only on your own profile. */
   isAdmin?: boolean
+  /** Only on your own profile: hasn't yet confirmed 18+ and accepted the terms. */
+  needsConsent?: boolean
   /** Whether you blocked them, on other people's profiles. */
   isBlocked?: boolean
   createdAt: string
@@ -34,6 +36,10 @@ export interface Film {
   thumbnailUrl?: string
   videoUrl?: string
   trailerUrl?: string
+  /** One line saying what the film is about. */
+  logline?: string
+  /** Released as a trailer, with no full film yet. */
+  trailerOnly?: boolean
   /** Second of the trailer where the Explore clip starts. */
   clipStart?: number
   /** How it looks ("Handheld", "Low light"…), see lib/looks. */
@@ -80,6 +86,8 @@ export interface Review {
   /** Notes can be posted without stars. */
   rating: number | null
   body: string
+  /** Written while the film was trailer-only, so its timecode is the trailer's. */
+  onTrailer?: boolean
   createdAt: string
 }
 

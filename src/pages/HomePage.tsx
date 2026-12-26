@@ -65,7 +65,7 @@ export default function HomePage() {
     for (const film of search.data ?? []) {
       const title = film.title.toLowerCase()
       const name = (film.uploader?.name ?? '').toLowerCase()
-      const desc = (film.description ?? '').toLowerCase()
+      const desc = `${film.logline ?? ''} ${film.description ?? ''}`.toLowerCase()
       const genres = film.genre.map((g) => g.toLowerCase())
       let score = 0
       if (title === q) score = 100
@@ -193,7 +193,7 @@ export default function HomePage() {
     <div className="min-h-full">
       <h1 className="sr-only">Home</h1>
       <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-1 lg:pt-6 pb-4 flex flex-col gap-3">
-        <Chips label="What to show" options={[ALL, FOR_YOU, ...genres]} value={filter} onChange={setFilter} />
+        <Chips label="What to show" options={[ALL, ...(user ? [FOR_YOU] : []), ...genres]} value={filter} onChange={setFilter} />
         {filter === FOR_YOU && (
           <p className="text-[13px] text-muted-foreground">
             {recommendations.reason}

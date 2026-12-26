@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import type { UserRole } from '@/types'
 import AuthFrame, { FormError } from '@/components/klaket/AuthFrame'
 import { Clap } from '@/components/klaket/primitives'
+import ConsentBoxes, { NO_CONSENTS, allAgreed } from '@/components/klaket/ConsentBoxes'
 import GoogleButton from '@/components/klaket/GoogleButton'
 import LocalInbox from '@/components/klaket/LocalInbox'
 import { authErrorMessage, localInbox } from '@/lib/authErrors'
@@ -23,6 +24,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>('viewer')
+  const [boxes, setBoxes] = useState(NO_CONSENTS)
   const [error, setError] = useState('')
   const [accountExists, setAccountExists] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -32,6 +34,10 @@ export default function RegisterPage() {
     e.preventDefault()
     setError('')
     setAccountExists(false)
+    if (!allAgreed(boxes)) {
+      setError('Tick all three boxes to create an account.')
+      return
+    }
     if (password.length < 6) {
       setError('Use at least 6 characters for your password.')
       return
@@ -148,11 +154,13 @@ export default function RegisterPage() {
           <span className="text-[13px] text-muted-foreground">You can switch to filmmaker later from your profile.</span>
         </fieldset>
 
+        <ConsentBoxes value={boxes} onChange={setBoxes} />
+
         <div className="mt-2 flex flex-col">
           <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground" />
           <button
             type="submit"
-            disabled={register.isPending || !name || !email || !password}
+            disabled={register.isPending || !name || !email || !password || !allAgreed(boxes)}
             className="press flex justify-between items-center min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] disabled:opacity-60"
             style={{ fontStretch: '115%' }}
           >
@@ -160,12 +168,6 @@ export default function RegisterPage() {
             {register.isPending ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <span aria-hidden="true">→</span>}
           </button>
         </div>
-        <p className="text-[13px] text-muted-foreground">
-          By creating an account you confirm you’re 13 or older and agree to the{' '}
-          <Link to="/terms" className="font-semibold text-foreground underline underline-offset-2">terms</Link> and{' '}
-          <Link to="/rules" className="font-semibold text-foreground underline underline-offset-2">community rules</Link>. See how we use your data in{' '}
-          <Link to="/privacy" className="font-semibold text-foreground underline underline-offset-2">privacy</Link>.
-        </p>
       </form>
     </AuthFrame>
   )

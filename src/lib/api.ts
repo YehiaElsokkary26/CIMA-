@@ -73,7 +73,7 @@ export const filmsApi = {
   winners: () => api.get<PastWinner[]>('/films/winners'),
   get: (id: string) => api.get<Film>(`/films/${id}`),
   create: (data: {
-    title: string; description?: string; genre: string[]; runtime?: number; year?: number
+    title: string; logline: string; rights: boolean; description?: string; genre: string[]; runtime?: number; year?: number
     thumbnailUrl?: string; videoUrl?: string; trailerUrl?: string; aspectRatio?: string
     uploaderRole?: string; clipStart?: number; looks?: string[]; shotNote?: string
   }) => api.post<Film>('/films', data),
@@ -83,7 +83,8 @@ export const filmsApi = {
   save: (id: string) => api.put<{ saved: true }>(`/films/${id}/save`),
   unsave: (id: string) => api.delete<{ saved: false }>(`/films/${id}/save`),
   update: (id: string, data: { title?: string; description?: string; genre?: string[]; runtime?: number | null; year?: number | null; uploaderRole?: string
-    trailerUrl?: string | null; clipStart?: number; looks?: string[]; shotNote?: string }) =>
+    trailerUrl?: string | null; clipStart?: number; looks?: string[]; shotNote?: string
+    logline?: string; videoUrl?: string; rights?: boolean }) =>
     api.patch<Film>(`/films/${id}`, data),
   remove: (id: string) => api.delete<{ ok: true }>(`/films/${id}`),
   updateReview: (filmId: string, reviewId: string, data: { body: string; rating?: number | null }) =>
@@ -106,6 +107,8 @@ export const usersApi = {
   }>) => api.patch<User>('/users/me', data),
   changeRole: (role: 'filmmaker' | 'viewer') =>
     api.post<User>('/users/me/role', { role }),
+  /** The three boxes: 18 or over, terms and rules, data stored abroad. */
+  agree: () => api.post<{ needsConsent: false }>('/users/me/consents', { age: true, terms: true, transfer: true }),
   /** Permanently deletes your account. The server needs the confirmation word. */
   deleteMe: () => api.delete<{ ok: true }>('/users/me', { data: { confirm: 'DELETE' } }),
 }

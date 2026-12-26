@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Ban, Bookmark, Film as FilmIcon, Flag, GraduationCap, Handshake, Loader2, LogOut, MapPin, Pencil } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
+import { useAccountGate } from '@/hooks/useAccountGate'
 import type { Film } from '@/types'
 import { useAuth } from '@/hooks/useAuth'
 import { useFilmsByUser, useProfile, useSavedFilms } from '@/hooks/useFilms'
@@ -26,6 +27,7 @@ export default function ProfilePage() {
   const { id = 'me' } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const currentUser = useAuthStore((s) => s.user)
+  const signedIn = useAccountGate()
   const { updateRole, updateProfile, logout } = useAuth()
   const isOwn = id === 'me' || id === currentUser?.id
   const profileId = isOwn ? currentUser?.id : id
@@ -83,7 +85,7 @@ export default function ProfilePage() {
   const openToCollab = profile.openToCollab ?? profile.lookingForCollaborators ?? false
 
   const ask = () => {
-    if (!profileId || sendRequest.isPending || acceptRequest.isPending) return
+    if (!signedIn() || !profileId || sendRequest.isPending || acceptRequest.isPending) return
     if (crewStatus.status === 'received' && crewStatus.requestId) {
       acceptRequest.mutate(crewStatus.requestId, {
         onSuccess: () => toast.success(`Signed on. ${profile.name} is in your crew.`),
@@ -207,7 +209,7 @@ export default function ProfilePage() {
                     : 'SEND CALL SHEET'}
             </button>
           )}
-          {!isOwn && (
+          {!isOwn && currentUser && (
             <div className="flex gap-2">
               <button
                 type="button"
@@ -400,7 +402,7 @@ function FilmRows({ films }: { films: Film[] }) {
             <span className="min-w-0 flex flex-col gap-0.5">
               <b className="text-[15px] leading-tight truncate">{f.title}</b>
               <span className="k-label text-[13px] text-muted-foreground truncate">
-                {[f.genre.join(' · '), f.year, f.isFilmOfTheWeek && 'Film of the week'].filter(Boolean).join(' · ')}
+                {[f.trailerOnly && 'Trailer only', f.genre.join(' · '), f.year, f.isFilmOfTheWeek && 'Film of the week'].filter(Boolean).join(' · ')}
               </span>
             </span>
             <span className="k-label text-[13px]">{f.runtime ? `${f.runtime}m` : ''}</span>

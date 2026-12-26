@@ -6,6 +6,7 @@ import { useSearchStore } from '@/store/searchStore'
 import { Wordmark } from '@/components/klaket/primitives'
 import UnreadBadge, { notificationsLabel } from '@/components/ui/UnreadBadge'
 import { useUnreadCount } from '@/hooks/useNotifications'
+import { useAuthStore } from '@/store/authStore'
 import SearchField from './SearchField'
 
 // Mobile header: wordmark, then search / theme / notifications.
@@ -18,6 +19,7 @@ export default function NavBar() {
   const showSearch = open || !!query
 
   const unread = useUnreadCount()
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const iconBtn =
     'w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press hover:bg-foreground/5'
 
@@ -48,10 +50,12 @@ export default function NavBar() {
           >
             {isDarkMode ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
           </button>
-          <Link to="/notifications" className={`${iconBtn} relative`} aria-label={notificationsLabel(unread)}>
-            <Bell size={18} aria-hidden="true" />
-            <UnreadBadge count={unread} />
-          </Link>
+          {isLoggedIn && (
+            <Link to="/notifications" className={`${iconBtn} relative`} aria-label={notificationsLabel(unread)}>
+              <Bell size={18} aria-hidden="true" />
+              <UnreadBadge count={unread} />
+            </Link>
+          )}
         </div>
       </div>
       {showSearch && <SearchField ref={inputRef} id="mobile-search" onClose={() => setOpen(false)} />}

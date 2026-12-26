@@ -9,7 +9,8 @@ import { perPerson } from '../lib/limits'
 import { createNotification } from '../lib/notify'
 import { filmOpenSql, notBlockedSql } from '../lib/moderation'
 import { assertCanVote } from '../lib/voting'
-import { VOTE_WEEK_SQL, getFilm, getOrPickFilmOfTheWeek, listFilms, listPastWinners, type FilmSort } from '../lib/films'
+import { VOTE_WEEK_SQL, getFilm, getOrPickFilmOfTheWeek, listFilms, listPastWinners, trailerOnlySql, type FilmSort } from '../lib/films'
+import { recordConsents } from '../lib/consent'
 
 const router = Router()
 
@@ -131,12 +132,12 @@ router.get('/:id', validUuid('id'), optionalAuth, async (req: AuthRequest, res: 
 
 // ---- POST /api/films  (filmmakers only; body carries Storage URLs) ----------
 router.post('/', authMiddleware, isFilmmaker, validate(createFilmSchema), filmLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
-  const { title, description, genre, runtime, year, thumbnailUrl, videoUrl, trailerUrl, clipStart, looks, shotNote, aspectRatio, uploaderRole } = req.body
+  const { title, logline, description, genre, runtime, year, thumbnailUrl, videoUrl, trailerUrl, clipStart, looks, shotNote, aspectRatio, uploaderRole } = req.body
   try {
     // Only files this person uploaded here, never a link to another site or
     // someone else's film.
     const errors: Record<string, string[]> = {}
-    if (!isOwnFile(videoUrl, 'films', req.userId!)) errors.videoUrl = ['Upload the video to Klaket first.']
+    if (videoUrl && !isOwnFile(videoUrl, 'films', req.userId!)) errors.videoUrl = ['Upload the video to Klaket first.']
     if (thumbnailUrl && !isOwnFile(thumbnailUrl, 'thumbnails', req.userId!)) errors.thumbnailUrl = ['Upload the thumbnail to Klaket first.']
     if (trailerUrl && !isOwnFile(trailerUrl, 'trailers', req.userId!)) errors.trailerUrl = ['Upload the trailer to Klaket first.']
     if (Object.keys(errors).length) {
@@ -155,15 +156,16 @@ router.post('/', authMiddleware, isFilmmaker, validate(createFilmSchema), filmLi
       return
     }
     const result = await query(
-      `INSERT INTO films (title, description, genre, runtime_min, release_year, uploader_id, video_url, thumbnail_url, trailer_url, aspect_ratio, uploader_role, clip_start_sec, look_tags, shot_note)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+      `INSERT INTO films (title, description, genre, runtime_min, release_year, uploader_id, video_url, thumbnail_url, trailer_url, aspect_ratio, uploader_role, clip_start_sec, look_tags, shot_note, logline, rights_confirmed_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,now())
        RETURNING id`,
       [
         title, description ?? null, genre, runtime ?? null, year ?? null, req.userId,
-        videoUrl, thumbnailUrl ?? null, trailerUrl ?? null, aspectRatio ?? null, uploaderRole ?? null,
-        trailerUrl ? clipStart ?? 0 : null, looks ?? [], shotNote || null,
+        videoUrl ?? null, thumbnailUrl ?? null, trailerUrl ?? null, aspectRatio ?? null, uploaderRole ?? null,
+        trailerUrl ? clipStart ?? 0 : null, looks ?? [], shotNote || null, logline,
       ]
     )
+    await recordConsents(req.userId!, ['uploader'])
     res.status(201).json(await getFilm(result.rows[0].id))
   } catch (err) { next(err) }
 })
@@ -229,10 +231,11 @@ router.delete('/:id/save', validUuid('id'), authMiddleware, saveLimit, async (re
 router.post('/:id/rate', validUuid('id'), authMiddleware, validate(rateFilmSchema), ratingLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const { rating } = req.body
   try {
-    const filmRes = await query(`SELECT uploader_id, title FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
+    const filmRes = await query(`SELECT uploader_id, title, ${trailerOnlySql()} AS trailer_only FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
     const film = filmRes.rows[0]
     if (film.uploader_id === req.userId) throw new AppError('You can’t rate your own film', 403, 'OWN_FILM')
+    if (film.trailer_only) throw new AppError('Star ratings open when the full film is up.', 409, 'TRAILER_ONLY')
 
     const saved = await query<{ is_new: boolean }>(SAVE_RATING, [req.params.id, req.userId, rating])
 
@@ -260,6 +263,7 @@ router.get('/:id/reviews', validUuid('id'), optionalAuth, async (req: AuthReques
   try {
     const result = await query(
       `SELECT rv.*,
+              (${trailerOnlySql()} OR COALESCE(rv.created_at < films.film_added_at, false)) AS on_trailer,
               p.name       AS user_name,
               p.role       AS user_role,
               p.avatar_url AS user_avatar
@@ -278,6 +282,7 @@ router.get('/:id/reviews', validUuid('id'), optionalAuth, async (req: AuthReques
       rating:    r.rating,
       body:      r.body,
       createdAt: r.created_at,
+      onTrailer: r.on_trailer,
       user: {
         id:        r.user_id,
         name:      r.user_name,
@@ -294,11 +299,11 @@ router.get('/:id/reviews', validUuid('id'), optionalAuth, async (req: AuthReques
 router.post('/:id/review', validUuid('id'), authMiddleware, validate(addReviewSchema), noteLimit, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const { rating, body } = req.body
   try {
-    const filmRes = await query(`SELECT uploader_id, title FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
+    const filmRes = await query(`SELECT uploader_id, title, ${trailerOnlySql()} AS trailer_only FROM films WHERE id = $1 AND ${filmOpenSql('$2')}`, [req.params.id, req.userId])
     if (!filmRes.rowCount) throw notFound('Film')
     const film = filmRes.rows[0]
-    // Your own film takes your notes but not your stars.
-    const stars: number | null = film.uploader_id === req.userId ? null : rating ?? null
+    // Your own film, and a trailer, take your notes but not your stars.
+    const stars: number | null = film.uploader_id === req.userId || film.trailer_only ? null : rating ?? null
 
     // The note and its stars are saved together or not at all.
     const rv = await transaction(async (client) => {
@@ -336,7 +341,7 @@ router.post('/:id/review', validUuid('id'), authMiddleware, validate(addReviewSc
 
     res.status(201).json({
       id: rv.id, filmId: rv.film_id, userId: rv.user_id,
-      rating: rv.rating, body: rv.body, createdAt: rv.created_at,
+      rating: rv.rating, body: rv.body, createdAt: rv.created_at, onTrailer: !!film.trailer_only,
       user: { id: u.id, name: u.name, role: u.role, avatarUrl: u.avatar_url ?? undefined, email: '', createdAt: '' },
     })
   } catch (err) { next(err) }
@@ -344,13 +349,31 @@ router.post('/:id/review', validUuid('id'), authMiddleware, validate(addReviewSc
 
 // ---- PATCH /api/films/:id  (uploader edits the details) ---------------------
 router.patch('/:id', validUuid('id'), authMiddleware, validate(updateFilmSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
-  const { title, description, genre, runtime, year, uploaderRole, trailerUrl, clipStart, looks, shotNote } = req.body
+  const { title, logline, description, genre, runtime, year, uploaderRole, videoUrl, trailerUrl, clipStart, looks, shotNote } = req.body
   try {
-    const own = await query<{ uploader_id: string; trailer_url: string | null }>('SELECT uploader_id, trailer_url FROM films WHERE id = $1', [req.params.id])
+    const own = await query<{ uploader_id: string; video_url: string | null; trailer_url: string | null }>('SELECT uploader_id, video_url, trailer_url FROM films WHERE id = $1', [req.params.id])
     if (!own.rowCount) throw notFound('Film')
     if (own.rows[0].uploader_id !== req.userId) throw new AppError('Only the filmmaker can edit this film', 403, 'FORBIDDEN')
     const oldTrailer = own.rows[0].trailer_url
     const newTrailer = trailerUrl !== undefined && trailerUrl !== oldTrailer
+    const newFilm = videoUrl !== undefined && videoUrl !== own.rows[0].video_url
+    // What people voted on and wrote about can't be swapped under them.
+    if (newTrailer && oldTrailer && !own.rows[0].video_url) {
+      throw new AppError('This film is trailer-only, so its trailer stays as it is. Add the full film, or delete the post and upload again.', 409, 'TRAILER_LOCKED')
+    }
+    if (newFilm && own.rows[0].video_url) {
+      throw new AppError('The film is already up and can’t be swapped.', 409, 'FILM_ALREADY_UP')
+    }
+    if (newFilm) {
+      if (!isOwnFile(videoUrl, 'films', req.userId!)) {
+        res.status(422).json({ message: 'Validation error', code: 'NOT_YOUR_FILE', errors: { videoUrl: ['Upload the video to Klaket first.'] } })
+        return
+      }
+      if (!(await isUploaded(videoUrl))) {
+        res.status(422).json({ message: 'Validation error', code: 'FILE_MISSING', errors: { videoUrl: ['That file isn’t uploaded yet. Try the upload again.'] } })
+        return
+      }
+    }
     if (newTrailer && trailerUrl && !isOwnFile(trailerUrl, 'trailers', req.userId!)) {
       res.status(422).json({ message: 'Validation error', code: 'NOT_YOUR_FILE', errors: { trailerUrl: ['Upload the trailer to Klaket first.'] } })
       return
@@ -362,8 +385,12 @@ router.patch('/:id', validUuid('id'), authMiddleware, validate(updateFilmSchema)
 
     // undefined = leave as is; null = clear (runtime, year and trailer only).
     // A new trailer starts from the beginning unless told otherwise.
-    await query(
+    const changed = await query(
       `UPDATE films SET
+         logline       = COALESCE($15, logline),
+         video_url     = CASE WHEN $16::text IS NULL THEN video_url ELSE $16 END,
+         film_added_at = CASE WHEN $16::text IS NULL OR trailer_url IS NULL THEN film_added_at ELSE NOW() END,
+         rights_confirmed_at = CASE WHEN $16::text IS NULL THEN rights_confirmed_at ELSE NOW() END,
          title         = COALESCE($1, title),
          description   = CASE WHEN $2::text IS NULL THEN description ELSE NULLIF($2, '') END,
          genre         = COALESCE($3, genre),
@@ -377,15 +404,19 @@ router.patch('/:id', validUuid('id'), authMiddleware, validate(updateFilmSchema)
          look_tags     = COALESCE($13::text[], look_tags),
          shot_note     = CASE WHEN $14::text IS NULL THEN shot_note ELSE NULLIF($14, '') END,
          updated_at    = NOW()
-       WHERE id = $9`,
+       WHERE id = $9 AND ($16::text IS NULL OR video_url IS NULL)`,
       [
         title ?? null, description ?? null, genre ?? null,
         runtime !== undefined, runtime ?? null,
         year !== undefined, year ?? null,
         uploaderRole ?? null, req.params.id,
         newTrailer, trailerUrl ?? null, clipStart ?? null, looks ?? null, shotNote ?? null,
+        logline ?? null, newFilm ? videoUrl : null,
       ]
     )
+    // Two "add the film" requests at once: only the first one lands.
+    if (!changed.rowCount) throw new AppError('The film is already up and can’t be swapped.', 409, 'FILM_ALREADY_UP')
+    if (newFilm) await recordConsents(req.userId!, ['uploader'])
     // The old file isn't used by anything now.
     if (newTrailer && oldTrailer) await removeOwnedFiles(req.userId!, [oldTrailer])
     res.json(await getFilm(req.params.id as string))
@@ -420,7 +451,7 @@ router.patch('/:id/reviews/:reviewId', validUuid('id', 'reviewId'), authMiddlewa
       const result = await client.query(
         `UPDATE reviews SET
            body       = $1,
-           rating     = CASE WHEN EXISTS (SELECT 1 FROM films WHERE id = $5 AND uploader_id = $6) THEN NULL
+           rating     = CASE WHEN EXISTS (SELECT 1 FROM films WHERE id = $5 AND (uploader_id = $6 OR ${trailerOnlySql()})) THEN NULL
                              WHEN $2::boolean THEN $3::smallint ELSE rating END,
            updated_at = NOW()
          WHERE id = $4 AND film_id = $5 AND user_id = $6

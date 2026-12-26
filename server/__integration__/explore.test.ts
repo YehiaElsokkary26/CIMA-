@@ -31,7 +31,7 @@ describe('clip details on a film', () => {
     ['a long note', { shotNote: 'x'.repeat(141) }],
     ['a negative start', { clipStart: -1 }],
   ])('refuses %s', async (_name, body) => {
-    const res = await api().post('/api/films').set(hana.auth).send({ title: 'X', genre: ['Drama'], videoUrl: fileUrl(hana), ...body })
+    const res = await api().post('/api/films').set(hana.auth).send({ title: 'X', genre: ['Drama'], logline: 'One line.', rights: true, videoUrl: fileUrl(hana), ...body })
     expect(res.status).toBe(422)
   })
 })

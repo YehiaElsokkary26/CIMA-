@@ -4,6 +4,7 @@ import { useAutoplay } from '@/hooks/useMediaQuery'
 import type { Film } from '@/types'
 import { clipSource } from '@/lib/klaket'
 import ClipMedia from './ClipMedia'
+import { TrailerTag } from '@/components/klaket/FilmCards'
 import { ClipActions, ClipInfo } from './ClipInfo'
 
 /** Computer view: a wall of stills that play when pointed at. Click to open one large. */
@@ -38,6 +39,7 @@ export default function ClipWall({ films, onOpen }: { films: Film[]; onOpen: (id
           >
             <span className="relative block w-full aspect-video border-b-[1.5px] border-foreground">
               <ClipMedia film={film} active={playing === film.id} fit="fill" className="absolute inset-0" />
+              {film.trailerOnly && <TrailerTag className="absolute end-2 top-2" />}
               {clipSource(film) && playing !== film.id && (
                 <span className="absolute start-2 bottom-2 w-9 h-9 flex items-center justify-center bg-k-ink text-k-paper">
                   <Play size={16} aria-hidden="true" />

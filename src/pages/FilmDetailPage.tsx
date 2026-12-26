@@ -10,8 +10,9 @@ import { playbackFor, rollFor, splitTimecodedNote, timecode } from '@/lib/klaket
 import { getCurrentWeekKey } from '@/lib/votingUtils'
 import { formatTimeAgo, isNotFound, plural } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
+import { useAccountGate } from '@/hooks/useAccountGate'
 import { toast } from '@/store/toastStore'
-import { FilmStill } from '@/components/klaket/FilmCards'
+import { FilmStill, TrailerTag } from '@/components/klaket/FilmCards'
 import { Clap, SectionHeader, Slate } from '@/components/klaket/primitives'
 import StarRating from '@/components/ui/StarRating'
 import Button from '@/components/ui/Button'
@@ -30,6 +31,7 @@ export default function FilmDetailPage() {
   const { id = '' } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)
+  const signedIn = useAccountGate()
 
   const { data: film, isPending: isLoading, isError, error, refetch } = useFilm(id)
   const { data: reviews } = useFilmReviews(id)
@@ -53,6 +55,7 @@ export default function FilmDetailPage() {
   const [draft, setDraft] = useState('')
   const [pinToTime, setPinToTime] = useState(true)
   const [editingFilm, setEditingFilm] = useState(false)
+  const [fullSynopsis, setFullSynopsis] = useState(false)
   const [confirmDeleteFilm, setConfirmDeleteFilm] = useState(false)
   const [editingNote, setEditingNote] = useState<{ id: string; tc: string | null; text: string } | null>(null)
   const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null)
@@ -154,15 +157,12 @@ export default function FilmDetailPage() {
   const myStars = film.myRating ?? 0
   const rateFilm = (stars: number) => {
     setHoveredStar(null)
-    if (!user) {
-      toast.info('Sign in to rate films.')
-      return
-    }
+    if (!signedIn()) return
     rate.mutate(stars, { onSuccess: () => toast.success(`Rated ${stars} star${stars === 1 ? '' : 's'}.`) })
   }
 
   const castVote = () => {
-    if (!canVote) return
+    if (!signedIn() || !canVote) return
     vote.mutate(film.id, { onSuccess: () => toast.success('Vote locked. The envelope opens when the week ends.') })
   }
 
@@ -181,7 +181,10 @@ export default function FilmDetailPage() {
   }
 
   const progress = duration ? Math.min(100, (now / duration) * 100) : 0
+  // A timecode written on the trailer doesn't point into the full film.
+  const offFilm = (n: { onTrailer?: boolean }) => !!n.onTrailer && !film.trailerOnly
   const marks = notes
+    .filter((n) => !offFilm(n))
     .map((n) => splitTimecodedNote(n.body).tc)
     .filter((tc): tc is string => !!tc && !!duration)
     .map((tc) => Math.min(100, (tcToSeconds(tc) / duration) * 100))
@@ -264,30 +267,38 @@ export default function FilmDetailPage() {
       <div className="max-w-5xl mx-auto px-4 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
         <div>
           <section className="py-4 flex flex-col gap-3">
+            {film.trailerOnly && <TrailerTag className="self-start" />}
             <h1 className="k-display text-[30px] sm:text-[40px] uppercase">{film.title}</h1>
-            {film.description && <p className="text-[15px] leading-relaxed max-w-[65ch]">{film.description}</p>}
+            {film.logline && <p dir="auto" className="text-[17px] font-semibold leading-snug max-w-[65ch]">{film.logline}</p>}
+            {film.description && (
+              <p dir="auto" className={`text-[15px] leading-relaxed max-w-[65ch] ${fullSynopsis ? '' : 'line-clamp-4'}`}>{film.description}</p>
+            )}
+            {(film.description?.length ?? 0) > 240 && (
+              <button type="button" onClick={() => setFullSynopsis(!fullSynopsis)} aria-expanded={fullSynopsis} className="self-start min-h-[44px] -my-2 k-label text-[13px] font-semibold underline underline-offset-4">
+                {fullSynopsis ? 'Show less' : 'Read more'}
+              </button>
+            )}
             <div className="flex gap-2">
               {playback && (
                 <Button variant="solid" className="flex-1" onClick={startPlayback}>
                   ▶ {playback.label}
                 </Button>
               )}
-              {user && (
-                <Button
-                  variant={film.isSaved ? 'accent' : 'outline'}
-                  className="flex-1"
-                  aria-pressed={!!film.isSaved}
-                  disabled={toggleSave.isPending}
-                  onClick={() => {
-                    const next = !film.isSaved
-                    toggleSave.mutate(next, {
-                      onSuccess: () => toast.success(next ? 'Saved to your watchlist.' : 'Removed from your watchlist.'),
-                    })
-                  }}
-                >
-                  {film.isSaved ? 'Saved ✓' : 'Save'}
-                </Button>
-              )}
+              <Button
+                variant={film.isSaved ? 'accent' : 'outline'}
+                className="flex-1"
+                aria-pressed={!!film.isSaved}
+                disabled={toggleSave.isPending}
+                onClick={() => {
+                  if (!signedIn()) return
+                  const next = !film.isSaved
+                  toggleSave.mutate(next, {
+                    onSuccess: () => toast.success(next ? 'Saved to your watchlist.' : 'Removed from your watchlist.'),
+                  })
+                }}
+              >
+                {film.isSaved ? 'Saved ✓' : 'Save'}
+              </Button>
             </div>
             {user && !isOwn && (
               <button
@@ -374,10 +385,10 @@ export default function FilmDetailPage() {
                 <button
                   type="button"
                   onClick={castVote}
-                  disabled={!canVote || vote.isPending}
+                  disabled={(!!user && !canVote) || vote.isPending}
                   className="press self-start min-h-[44px] px-3 bg-k-ink text-k-paper k-label text-[13px] font-semibold disabled:opacity-60"
                 >
-                  {vote.isPending ? 'Locking…' : 'Circle this film'}
+                  {!user ? 'Sign in to vote' : vote.isPending ? 'Locking…' : 'Circle this film'}
                 </button>
               )}
             </div>
@@ -385,17 +396,23 @@ export default function FilmDetailPage() {
               <span className="k-label text-[13px] font-semibold">
                 Rate it{film.rating ? ` · avg ★ ${film.rating.toFixed(1)} (${film.ratingCount ?? 0})` : ''}
               </span>
-              <StarRating
-                value={hoveredStar ?? myStars}
-                interactive={!isOwn}
-                onHover={(v) => setHoveredStar(v)}
-                onSelect={rateFilm}
-                size="md"
-                className="-ms-2.5"
-              />
+              {!film.trailerOnly && (
+                <StarRating
+                  value={hoveredStar ?? myStars}
+                  interactive={!isOwn}
+                  onHover={(v) => setHoveredStar(v)}
+                  onSelect={rateFilm}
+                  size="md"
+                  className="-ms-2.5"
+                />
+              )}
               <span className="text-[13px] text-muted-foreground" aria-live="polite">
-                {isOwn
+                {film.trailerOnly
+                  ? 'Star ratings open when the full film is up.'
+                  : isOwn
                   ? 'You can’t rate your own film.'
+                  : !user
+                  ? 'Sign in to rate it.'
                   : rate.isPending
                     ? 'Saving…'
                     : myStars
@@ -418,7 +435,8 @@ export default function FilmDetailPage() {
                 return (
                   <li key={n.id} className="flex flex-col gap-1.5 py-3 border-b border-rule">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {tc && (
+                      {tc && offFilm(n) && <span className="k-label text-[13px] text-muted-foreground">{tc}</span>}
+                      {tc && !offFilm(n) && (
                         <button
                           type="button"
                           onClick={() => seek(tc)}
@@ -430,7 +448,7 @@ export default function FilmDetailPage() {
                       )}
                       <b className="text-[13.5px]">{n.user?.name ?? 'Someone'}</b>
                       <span className="text-[13px] text-muted-foreground">
-                        {n.rating ? `★ ${n.rating} · ` : ''}{formatTimeAgo(n.createdAt)}
+                        {n.rating ? `★ ${n.rating} · ` : ''}{formatTimeAgo(n.createdAt)}{n.onTrailer ? ' · on the trailer' : ''}
                       </span>
                       {user && user.id !== n.userId && (
                         <button
@@ -518,7 +536,9 @@ export default function FilmDetailPage() {
             </ul>
           )}
 
-          <form
+          {!user ? (
+            <Button variant="outline" onClick={() => signedIn()}>Sign in to leave a note</Button>
+          ) : <form
             className="flex flex-col gap-2"
             onSubmit={(e) => {
               e.preventDefault()
@@ -550,7 +570,7 @@ export default function FilmDetailPage() {
                 Pin this note to {timecode(now)}
               </label>
             )}
-          </form>
+          </form>}
         </section>
       </div>
 

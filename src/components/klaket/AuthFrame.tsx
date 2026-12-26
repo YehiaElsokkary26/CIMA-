@@ -8,19 +8,23 @@ interface AuthFrameProps {
   mode?: 'in' | 'up'
   eyebrow: string
   heading: string
+  /** Off where there's nowhere to go back to. */
+  back?: boolean
   children: React.ReactNode
 }
 
 // Shared shell for Sign in / Create account: back to Welcome, wordmark,
 // a big line, and a two-way switch between the modes.
-export default function AuthFrame({ mode, eyebrow, heading, children }: AuthFrameProps) {
+export default function AuthFrame({ mode, eyebrow, heading, back = true, children }: AuthFrameProps) {
   return (
     <div className="h-full scroll-container bg-background">
       <div className="min-h-full max-w-md mx-auto px-4 pt-4 pb-8 flex flex-col">
         <header className="flex items-center justify-between">
-          <Link to="/welcome" aria-label="Back" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press">
-            <ArrowLeft size={20} aria-hidden="true" />
-          </Link>
+          {back ? (
+            <Link to="/welcome" aria-label="Back" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press">
+              <ArrowLeft size={20} aria-hidden="true" />
+            </Link>
+          ) : <span className="w-11 h-11" />}
           <Wordmark size="sm" />
           <span className="w-11" />
         </header>

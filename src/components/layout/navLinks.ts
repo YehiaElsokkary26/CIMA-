@@ -1,4 +1,4 @@
-import { Clapperboard, Home, Plus, Ticket, User, type LucideIcon } from 'lucide-react'
+import { Clapperboard, Home, LogIn, Plus, Ticket, User, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -8,7 +8,7 @@ export interface NavItem {
 }
 
 /** Main destinations. Upload only appears for filmmakers; your crew lives in Profile. */
-export function mainNav(isFilmmaker: boolean): NavItem[] {
+export function mainNav(isFilmmaker: boolean, signedIn = true): NavItem[] {
   const items: NavItem[] = [
     { to: '/home', label: 'Home', icon: Home },
     { to: '/explore', label: 'Explore', icon: Clapperboard },
@@ -16,7 +16,7 @@ export function mainNav(isFilmmaker: boolean): NavItem[] {
   if (isFilmmaker) items.push({ to: '/upload', label: 'Upload', icon: Plus, isUpload: true })
   items.push(
     { to: '/events', label: 'Events', icon: Ticket },
-    { to: '/profile/me', label: 'Profile', icon: User },
+    signedIn ? { to: '/profile/me', label: 'Profile', icon: User } : { to: '/welcome', label: 'Sign in', icon: LogIn },
   )
   return items
 }
