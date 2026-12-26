@@ -46,20 +46,39 @@ export const addReviewSchema = z.object({
   body:   z.string().trim().min(2).max(4000),
 })
 
+const logline = z
+  .string({ error: 'Add a logline: one line that says what the film is about.' })
+  .trim()
+  .min(1, 'Add a logline: one line that says what the film is about.')
+  .max(200, 'Keep the logline to 200 characters.')
+
+/** The "I have the rights to everything in this" box. */
+const rights = z.literal(true, { error: 'Confirm you have the rights to everything in this film.' })
+
 export const createFilmSchema = z.object({
   title:        z.string().trim().min(1).max(200),
+  logline,
+  rights,
   description:  shortText(2000).optional(),
   genre:        tagList.default([]),
   runtime:      z.number().int().positive().max(600).optional(),
   year:         z.number().int().min(1888).max(new Date().getFullYear() + 1).optional(),
   thumbnailUrl: httpUrl.optional(),
-  videoUrl:     httpUrl,
+  // A release is a film, a trailer, or both.
+  videoUrl:     httpUrl.optional(),
   trailerUrl:   httpUrl.optional(),
   clipStart:    clipStart.optional(),
   looks:        looks.optional(),
   shotNote:     shotNote.optional(),
   aspectRatio:  z.enum(['16:9', '4:5', '2:3']).optional(),
   uploaderRole: shortText(100).optional(),
+}).refine((f) => f.videoUrl || f.trailerUrl, { message: 'Add the film or a trailer.', path: ['videoUrl'] })
+
+/** The three boxes at sign-up: all have to be ticked. */
+export const consentSchema = z.object({
+  age:      z.literal(true, { error: 'You need to be 18 or over to use Klaket.' }),
+  terms:    z.literal(true, { error: 'Accept the terms and community rules to continue.' }),
+  transfer: z.literal(true, { error: 'Klaket can’t run without storing your data abroad.' }),
 })
 
 export const updateUserSchema = z.object({
@@ -75,9 +94,15 @@ export const updateUserSchema = z.object({
   crewRoles:               tagList.optional(),
 })
 
-/** Editing a film: its details and its trailer. The film and poster stay as uploaded. */
+/**
+ * Editing a film: its details and its trailer. A trailer-only film can also get
+ * its full film, once. What is already uploaded stays.
+ */
 export const updateFilmSchema = z.object({
   title:        z.string().trim().min(1).max(200).optional(),
+  logline:      logline.optional(),
+  videoUrl:     httpUrl.optional(),
+  rights:       rights.optional(),
   description:  shortText(2000).optional(),
   genre:        tagList.min(1).optional(),
   runtime:      z.number().int().positive().max(600).nullable().optional(),
@@ -88,7 +113,9 @@ export const updateFilmSchema = z.object({
   clipStart:    clipStart.optional(),
   looks:        looks.optional(),
   shotNote:     shotNote.optional(),
-}).refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' })
+})
+  .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to change' })
+  .refine((v) => !v.videoUrl || v.rights, { message: 'Confirm you have the rights to everything in this film.', path: ['rights'] })
 
 /** Editing a note: new text, and optionally new stars (null removes them). */
 export const updateReviewSchema = z.object({

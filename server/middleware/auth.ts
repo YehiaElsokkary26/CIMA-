@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express'
 import type { User } from '@supabase/supabase-js'
 import { supabaseAdmin, query } from '../db'
 import { AppError, unavailable } from '../lib/errors'
+import { LEGAL_VERSION, SIGNUP_DOCUMENTS, recordConsents } from '../lib/consent'
 
 export interface AuthRequest extends Request {
   userId?:   string
@@ -9,10 +10,14 @@ export interface AuthRequest extends Request {
   isAdmin?:  boolean
   emailConfirmed?: boolean
   accountCreatedAt?: string
+  /** Has agreed to the current terms and said they are 18 or over. */
+  consented?: boolean
 }
 
-interface Access { role: string; is_admin?: boolean; suspended_at?: string | null }
-const ACCESS_SQL = 'SELECT role, is_admin, suspended_at FROM profiles WHERE id = $1'
+interface Access { consented?: boolean; role: string; is_admin?: boolean; suspended_at?: string | null }
+const ACCESS_SQL = `SELECT EXISTS (SELECT 1 FROM legal_consents c WHERE c.user_id = profiles.id AND c.document = 'age'
+                             AND c.version = $2 AND c.withdrawn_at IS NULL) AS consented,
+       role, is_admin, suspended_at FROM profiles WHERE id = $1`
 
 /** Fills in who is calling. Throws for a suspended account. */
 function attach(req: AuthRequest, user: User, access: Access) {
@@ -24,6 +29,7 @@ function attach(req: AuthRequest, user: User, access: Access) {
   req.isAdmin  = !!access.is_admin
   req.emailConfirmed   = !!(user.email_confirmed_at ?? user.confirmed_at)
   req.accountCreatedAt = user.created_at
+  req.consented        = !!access.consented
 }
 
 /**
@@ -36,7 +42,17 @@ function attach(req: AuthRequest, user: User, access: Access) {
  * Bootstraps from the same auth metadata the trigger itself reads.
  */
 async function getAccess(user: User): Promise<Access> {
-  const profileRes = await query<Access>(ACCESS_SQL, [user.id])
+  const access = await findOrCreateProfile(user)
+  // Boxes ticked on the sign-up form travel with the account until its first request.
+  if (!access.consented && user.user_metadata?.accepted_version === LEGAL_VERSION) {
+    await recordConsents(user.id, SIGNUP_DOCUMENTS)
+    access.consented = true
+  }
+  return access
+}
+
+async function findOrCreateProfile(user: User): Promise<Access> {
+  const profileRes = await query<Access>(ACCESS_SQL, [user.id, LEGAL_VERSION])
   if (profileRes.rowCount) return profileRes.rows[0]
 
   const meta = (user.user_metadata ?? {}) as { name?: string; role?: string }
@@ -48,7 +64,7 @@ async function getAccess(user: User): Promise<Access> {
      ON CONFLICT (id) DO NOTHING`,
     [user.id, name, user.email ?? '', role]
   )
-  const retry = await query<Access>(ACCESS_SQL, [user.id])
+  const retry = await query<Access>(ACCESS_SQL, [user.id, LEGAL_VERSION])
   return retry.rows[0] ?? { role }
 }
 
@@ -61,7 +77,7 @@ function authServiceDown(error: { name?: string; status?: number } | null): bool
  * Verifies the Supabase JWT sent in the Authorization header.
  * Attaches req.userId (Supabase Auth UID) and req.userRole (from profiles table).
  */
-export async function authMiddleware(
+async function signedIn(
   req: AuthRequest,
   _res: Response,
   next: NextFunction
@@ -92,6 +108,23 @@ export async function authMiddleware(
     return
   }
   next()
+}
+
+/**
+ * For the two things someone can do before agreeing to the terms: agree, and
+ * delete their account.
+ */
+export const authBeforeConsent = signedIn
+
+/** Signed in, and for anything that changes data, agreed to the terms (18+). */
+export async function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  await signedIn(req, res, (err?: unknown) => {
+    if (!err && req.method !== 'GET' && req.method !== 'HEAD' && !req.consented) {
+      next(new AppError('Confirm your age and accept the terms to continue.', 403, 'CONSENT_NEEDED'))
+      return
+    }
+    next(err)
+  })
 }
 
 /**

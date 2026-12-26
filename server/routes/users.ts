@@ -1,7 +1,8 @@
 import { Router, Response, NextFunction } from 'express'
 import { query, supabaseAdmin, transaction } from '../db'
-import { authMiddleware, optionalAuth, AuthRequest } from '../middleware/auth'
-import { validate, validUuid, updateUserSchema, roleChangeSchema, deleteAccountSchema } from '../lib/validators'
+import { authBeforeConsent, authMiddleware, optionalAuth, AuthRequest } from '../middleware/auth'
+import { validate, validUuid, updateUserSchema, roleChangeSchema, deleteAccountSchema, consentSchema } from '../lib/validators'
+import { SIGNUP_DOCUMENTS, recordConsents } from '../lib/consent'
 import { AppError, notFound } from '../lib/errors'
 import { isOwnFile, isUploaded, removeAllFilesOf } from '../lib/storage'
 import { listFilms } from '../lib/films'
@@ -66,7 +67,7 @@ router.get('/:id', validUuid('id'), optionalAuth, async (req: AuthRequest, res: 
       const b = await query('SELECT 1 FROM blocks WHERE blocker_id = $1 AND blocked_id = $2', [req.userId, req.params.id])
       isBlocked = !!b.rowCount
     }
-    res.json({ ...mapUser(result.rows[0], counts, isMe), isBlocked })
+    res.json({ ...mapUser(result.rows[0], counts, isMe), isBlocked, ...(isMe ? { needsConsent: !req.consented } : {}) })
   } catch (err) { next(err) }
 })
 
@@ -181,9 +182,17 @@ router.post('/me/role', authMiddleware, validate(roleChangeSchema), async (req: 
   } catch (err) { next(err) }
 })
 
+// ---- POST /api/users/me/consents  (18+, terms, data stored abroad) ----------
+router.post('/me/consents', authBeforeConsent, validate(consentSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    await recordConsents(req.userId!, SIGNUP_DOCUMENTS)
+    res.json({ needsConsent: false })
+  } catch (err) { next(err) }
+})
+
 // ---- DELETE /api/users/me  (delete your account and everything in it) -------
 // The body must say { "confirm": "DELETE" } so a stray request can't do this.
-router.delete('/me', authMiddleware, validate(deleteAccountSchema), async (req: AuthRequest, res: Response, next: NextFunction) => {
+router.delete('/me', authBeforeConsent, validate(deleteAccountSchema),async (req: AuthRequest, res: Response, next: NextFunction) => {
   const userId = req.userId!
   try {
     // Deleting the auth user cascades to the profile and, from there, to

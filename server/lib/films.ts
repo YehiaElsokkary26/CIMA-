@@ -9,6 +9,12 @@ import { notBlockedSql } from './moderation'
 /** Monday of the current voting week, in UTC (the same week the app shows). */
 export const VOTE_WEEK_SQL = `date_trunc('week', now() AT TIME ZONE 'UTC')::date`
 
+/**
+ * True for a film released as a trailer with no full film yet. It takes notes,
+ * but no stars. Columns are films' own, so use it where `films` or `f` is in scope.
+ */
+export const trailerOnlySql = (films = 'films') => `(${films}.video_url IS NULL AND ${films}.trailer_url IS NOT NULL)`
+
 const FILM_SELECT = `
   SELECT f.*,
          p.name        AS uploader_name,
@@ -43,6 +49,8 @@ export function mapFilm(f: any) {
     thumbnailUrl:    f.thumbnail_url ?? undefined,
     videoUrl:        f.video_url ?? undefined,
     trailerUrl:      f.trailer_url ?? undefined,
+    logline:         f.logline ?? undefined,
+    trailerOnly:     !!f.trailer_url && !f.video_url,
     aspectRatio:     f.aspect_ratio ?? undefined,
     uploaderRole:    f.uploader_role ?? undefined,
     clipStart:       f.clip_start_sec ?? undefined,
@@ -117,7 +125,7 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   if (opts.q) {
     // Escape LIKE wildcards so "100%" is searched literally.
     const like = add(`%${opts.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
-    where.push(`(f.title ILIKE ${like} OR f.description ILIKE ${like} OR p.name ILIKE ${like} OR p.school ILIKE ${like}
+    where.push(`(f.title ILIKE ${like} OR f.logline ILIKE ${like} OR f.description ILIKE ${like} OR p.name ILIKE ${like} OR p.school ILIKE ${like}
                  OR EXISTS (SELECT 1 FROM unnest(f.genre) g WHERE g ILIKE ${like}))`)
   }
   const savedRef = opts.savedBy ? add(opts.savedBy) : ''

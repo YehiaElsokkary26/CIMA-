@@ -6,9 +6,10 @@ import { getCurrentWeekKey, getMsUntilNextWeek, getWeekCountdown, previousWeekKe
 import { timecode, weekNumber } from '@/lib/klaket'
 import { cn, plural } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
+import { useAccountGate } from '@/hooks/useAccountGate'
 import { toast } from '@/store/toastStore'
 import type { Film } from '@/types'
-import { FilmStill } from '@/components/klaket/FilmCards'
+import { FilmStill, TrailerTag } from '@/components/klaket/FilmCards'
 import { Clap, SectionHeader, VoteCircle } from '@/components/klaket/primitives'
 import EmptyState from '@/components/ui/EmptyState'
 import Festival from '@/components/events/Festival'
@@ -30,6 +31,7 @@ export default function EventsPage() {
 // then lock the vote. One vote per person per week (enforced by the server).
 function WeeklyVote() {
   const user = useAuthStore((s) => s.user)
+  const signedIn = useAccountGate()
   // Only this week's films are on the ballot (the server enforces this too).
   const { data: serverFilms, isPending: isLoading, isError, refetch } = useFilms({ week: 'current' })
   const { data: myVote, isLoading: checkingVote } = useMyVoteThisWeek()
@@ -57,7 +59,7 @@ function WeeklyVote() {
   const [count, unit] = getWeekCountdown().split(' ')
 
   const lockVote = () => {
-    if (!user || !picked || locked || vote.isPending) return
+    if (!signedIn() || !picked || locked || vote.isPending) return
     vote.mutate(picked, {
       onSuccess: () => toast.success('Vote locked. The envelope opens when the week ends.'),
     })
@@ -134,6 +136,7 @@ function WeeklyVote() {
                   >
                     <span className="relative block">
                       <FilmStill film={f} className="h-[112px] sm:h-[140px]" />
+                      {f.trailerOnly && <TrailerTag className="absolute start-1 bottom-1" />}
                       {selected && <VoteCircle className="-left-2 -top-2 w-[calc(100%+16px)] h-[calc(100%+16px)]" />}
                     </span>
                     <span className="flex justify-between k-label text-[13px]">
@@ -161,14 +164,14 @@ function WeeklyVote() {
           <button
             type="button"
             onClick={lockVote}
-            disabled={!picked || !!locked || vote.isPending || checkingVote || !user}
+            disabled={!!user && (!picked || !!locked || vote.isPending || checkingVote)}
             className={cn(
               'press flex items-center justify-between min-h-[52px] px-4 font-black text-[16px] text-k-ink disabled:cursor-not-allowed',
               locked ? 'bg-k-paper' : 'bg-k-mustard disabled:opacity-60',
             )}
             style={{ fontStretch: '115%' }}
           >
-            <span>{locked ? 'VOTE LOCKED ✓' : vote.isPending ? 'LOCKING…' : 'LOCK MY VOTE'}</span>
+            <span>{!user ? 'SIGN IN TO VOTE' : locked ? 'VOTE LOCKED ✓' : vote.isPending ? 'LOCKING…' : 'LOCK MY VOTE'}</span>
             <span className="k-label text-[13px] font-normal">
               {plural(films.length, 'film')} · {plural(totalVotes, 'vote')}
             </span>
@@ -193,6 +196,7 @@ function Winners() {
         ) : latest ? (
           <Link to="/reveal" className="press block border-[1.5px] border-foreground bg-k-red text-k-paper">
             <FilmStill film={latest} className="h-[200px] sm:h-[240px] border-b-[1.5px] border-k-ink" />
+            {latest.trailerOnly && <TrailerTag className="inline-block mx-3 mt-3" />}
             <div className="p-3 flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="k-display text-[24px] uppercase break-words">{latest.title}</h3>

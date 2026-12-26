@@ -1,8 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { cimaApi } from '@/lib/api'
+import { useAuthStore } from '@/store/authStore'
 
 export function useCima() {
+  const userId = useAuthStore((s) => s.user?.id)
   return useQuery({
+    enabled: !!userId, // visitors have no crew
     queryKey: ['cima', 'mine'],
     queryFn: async () => {
       const res = await cimaApi.mine()
@@ -57,7 +60,8 @@ export function crewStatusFor(
 
 export function useCrewStatus(userId: string | undefined, meId: string | undefined) {
   const { data, isPending } = useCima()
-  return { ...crewStatusFor(data, userId, meId), isPending }
+  // A visitor has nothing to wait for.
+  return { ...crewStatusFor(data, userId, meId), isPending: !!meId && isPending }
 }
 
 export function useCancelCimaRequest() {

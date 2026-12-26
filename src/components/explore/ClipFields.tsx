@@ -14,10 +14,14 @@ interface TrailerFieldProps {
   onPick: (file: File) => void
   onRemove: () => void
   disabled?: boolean
+  /** When the trailer is the whole release, it isn't optional. */
+  label?: string
+  /** A trailer-only post's trailer stays as it was released. */
+  locked?: boolean
 }
 
 /** Add, replace or remove a trailer, and choose the half minute Explore plays. */
-export function TrailerField({ src, clipStart, onClipStart, onPick, onRemove, disabled }: TrailerFieldProps) {
+export function TrailerField({ src, clipStart, onClipStart, onPick, onRemove, disabled, label = 'Trailer (optional)', locked = false }: TrailerFieldProps) {
   const id = useId()
   const picker = (
     <label
@@ -45,19 +49,21 @@ export function TrailerField({ src, clipStart, onClipStart, onPick, onRemove, di
 
   return (
     <div className="flex flex-col gap-2">
-      <b className="text-[15px]">Trailer (optional)</b>
+      <b className="text-[15px]">{label}</b>
       <p className="text-[13px] text-muted-foreground">
         Explore plays {CLIP_SECONDS} seconds of it to other filmmakers. MP4, MOV or WebM, up to {uploadLimitMB('trailers')} MB.
       </p>
       {src && <ClipStartPicker key={src} src={src} start={clipStart} onStart={onClipStart} disabled={disabled} />}
-      <div className="flex gap-2">
+      {locked ? (
+        <p className="text-[13px] text-muted-foreground">The trailer stays as released, so votes and notes still match it.</p>
+      ) : <div className="flex gap-2">
         {picker}
         {src && (
           <button type="button" onClick={onRemove} disabled={disabled} className="press inline-flex items-center gap-2 min-h-[44px] px-3 k-label text-[13px] font-semibold hover:text-hot disabled:opacity-60">
             <Trash2 size={15} aria-hidden="true" /> Remove
           </button>
         )}
-      </div>
+      </div>}
     </div>
   )
 }

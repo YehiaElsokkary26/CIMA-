@@ -3,6 +3,7 @@ import { useAuthStore } from '@/store/authStore'
 import { supabase } from '@/lib/supabase'
 import { usersApi } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
+import { LEGAL_VERSION } from '@/lib/legal'
 import type { User, UserRole } from '@/types'
 import { toast } from '@/store/toastStore'
 
@@ -64,7 +65,9 @@ export function useAuth() {
         email,
         password,
         options: {
-          data: { name, role },
+          // The sign-up form only sends once all three boxes are ticked; the
+          // server records them on the account's first request.
+          data: { name, role, accepted_version: LEGAL_VERSION },
           // Where the confirmation link in the email lands. Must be listed under
           // Supabase → Authentication → URL Configuration → Redirect URLs.
           emailRedirectTo: `${window.location.origin}/login`,

@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { Bell, LogOut, Moon, Settings, Sun } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
+import { rememberReturnPath } from '@/lib/returnPath'
 import { useAuth } from '@/hooks/useAuth'
 import { useUIStore } from '@/store/uiStore'
 import { Wordmark } from '@/components/klaket/primitives'
@@ -19,10 +20,16 @@ export default function Sidebar() {
   const { isDarkMode, toggleDarkMode } = useUIStore()
   const unread = useUnreadCount()
 
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
+
   const links = [
-    ...mainNav(user?.role === 'filmmaker'),
-    { to: '/notifications', label: 'Notifications', icon: Bell },
-    { to: '/settings', label: 'Settings', icon: Settings },
+    ...mainNav(user?.role === 'filmmaker', isLoggedIn),
+    ...(isLoggedIn
+      ? [
+          { to: '/notifications', label: 'Notifications', icon: Bell },
+          { to: '/settings', label: 'Settings', icon: Settings },
+        ]
+      : []),
   ]
 
   return (
@@ -42,6 +49,7 @@ export default function Sidebar() {
               key={link.to}
               to={link.to}
               aria-current={active ? 'page' : undefined}
+              onClick={link.to === '/welcome' ? () => rememberReturnPath(location.pathname + location.search) : undefined}
               aria-label={link.to === '/notifications' ? notificationsLabel(unread) : undefined}
               className={cn(
                 'flex items-center gap-3 px-5 min-h-[46px] k-label text-[15px] font-semibold border-y border-transparent',
@@ -78,14 +86,16 @@ export default function Sidebar() {
           {isDarkMode ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
           {isDarkMode ? 'Newsprint theme' : 'Screening room theme'}
         </button>
-        <button
-          type="button"
-          onClick={() => logout()}
-          className="flex items-center gap-2.5 min-h-[44px] k-label text-[13px] hover:text-hot"
-        >
-          <LogOut size={15} aria-hidden="true" />
-          Sign out
-        </button>
+        {isLoggedIn && (
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="flex items-center gap-2.5 min-h-[44px] k-label text-[13px] hover:text-hot"
+          >
+            <LogOut size={15} aria-hidden="true" />
+            Sign out
+          </button>
+        )}
       </div>
     </aside>
   )

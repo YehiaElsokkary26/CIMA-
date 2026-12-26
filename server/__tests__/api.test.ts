@@ -107,7 +107,7 @@ describe('authentication', () => {
 
   it('says "unavailable", not "bad login", when the database is down', async () => {
     const headers = signIn('t', { id: ids.me })
-    db.on(/SELECT role, is_admin, suspended_at FROM profiles/, () => { throw Object.assign(new Error(''), { code: 'ECONNREFUSED' }) })
+    db.on(/suspended_at FROM profiles/, () => { throw Object.assign(new Error(''), { code: 'ECONNREFUSED' }) })
     const res = await request(app).get('/api/notifications').set(headers)
     expect(res.status).toBe(503)
     expect(res.body.code).toBe('UNAVAILABLE')
@@ -121,7 +121,7 @@ describe('authentication', () => {
   })
 
   it('creates a missing profile row on first request, never trusting an unknown role', async () => {
-    db.on(/SELECT role, is_admin, suspended_at FROM profiles/, () => ({ rows: [] }))
+    db.on(/suspended_at FROM profiles/, () => ({ rows: [] }))
     const inserts: unknown[][] = []
     db.on(/INSERT INTO profiles/, (p) => { inserts.push(p); return { rows: [] } })
     // simulate a sign-up that sent role: 'admin' in its metadata
@@ -167,7 +167,7 @@ describe('films', () => {
   })
 
   describe('upload (POST /api/films)', () => {
-    const valid = { title: 'Bread Line', genre: ['Drama'], year: 2026, runtime: 10, videoUrl: `https://klaket.test/storage/v1/object/public/films/${ids.me}/b.mp4` }
+    const valid = { title: 'Bread Line', logline: 'A baker hides letters in bread.', rights: true, genre: ['Drama'], year: 2026, runtime: 10, videoUrl: `https://klaket.test/storage/v1/object/public/films/${ids.me}/b.mp4` }
 
     it('is only for filmmakers', async () => {
       const headers = signIn('v', { id: ids.me, role: 'viewer' })
@@ -286,7 +286,7 @@ describe('films', () => {
 
     it('accepts a short note and notifies the filmmaker', async () => {
       const headers = signIn('t', { id: ids.me })
-      db.on(/SELECT uploader_id, title FROM films/, [{ uploader_id: ids.other, title: 'Salt and Iron' }])
+      db.on(/SELECT uploader_id, title, .*FROM films/, [{ uploader_id: ids.other, title: 'Salt and Iron' }])
       db.on(/INSERT INTO reviews/, [{ id: 'r1', film_id: ids.film, user_id: ids.me, rating: 5, body: 'Wow', created_at: 'now' }])
       db.on(/SELECT name FROM profiles/, [{ name: 'Yehia' }])
       db.on(/SELECT id, name, role, avatar_url FROM profiles/, [{ id: ids.me, name: 'Yehia', role: 'viewer', avatar_url: null }])
@@ -299,7 +299,7 @@ describe('films', () => {
 
     it('does not notify you about your own film', async () => {
       const headers = signIn('t', { id: ids.me })
-      db.on(/SELECT uploader_id, title FROM films/, [{ uploader_id: ids.me, title: 'Mine' }])
+      db.on(/SELECT uploader_id, title, .*FROM films/, [{ uploader_id: ids.me, title: 'Mine' }])
       db.on(/INSERT INTO reviews/, [{ id: 'r1', film_id: ids.film, user_id: ids.me, rating: 4, body: 'ok!', created_at: 'now' }])
       db.on(/SELECT id, name, role, avatar_url FROM profiles/, [{ id: ids.me, name: 'Yehia', role: 'filmmaker', avatar_url: null }])
       await request(app).post(`/api/films/${ids.film}/review`).set(headers).send({ rating: 4, body: 'ok!' })

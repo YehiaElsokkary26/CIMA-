@@ -82,7 +82,7 @@ describe('uploading straight to storage', () => {
     const me = await filmmaker('Prolific')
     await sql(`INSERT INTO films (title, uploader_id, video_url) SELECT 'Film ' || n, $1, $2 FROM generate_series(1, 50) n`, [me.id, fileUrl(me)])
     await upload(fileUrl(me))
-    const res = await api().post('/api/films').set(me.auth).send({ title: 'One more', genre: ['Drama'], videoUrl: fileUrl(me) })
+    const res = await api().post('/api/films').set(me.auth).send({ title: 'One more', genre: ['Drama'], logline: 'One line.', rights: true, videoUrl: fileUrl(me) })
     expect(res.status).toBe(409)
     expect(res.body.code).toBe('FILM_LIMIT')
   })

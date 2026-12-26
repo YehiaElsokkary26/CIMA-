@@ -38,6 +38,11 @@ export function FilmStill({ film, className, eager = false }: {
   )
 }
 
+/** Marks a release that has only its trailer so far. */
+export function TrailerTag({ className }: { className?: string }) {
+  return <span className={cn('k-label text-[13px] font-semibold bg-k-mustard text-k-ink px-1 py-px', className)}>Trailer only</span>
+}
+
 /* ─── Poster card: vertical afeesh for grids (Home, Explore, Profile) ────────── */
 
 export function PosterCard({
@@ -77,6 +82,7 @@ export function PosterCard({
             ★ FOTW
           </span>
         )}
+        {film.trailerOnly && <TrailerTag className="absolute start-1 bottom-1" />}
       </div>
       <div className="px-2 pt-1.5 pb-2 flex flex-col gap-0.5 min-w-0">
         <span className="k-display text-[14px] leading-[1.05] line-clamp-2 uppercase" style={{ fontStretch: '115%' }}>

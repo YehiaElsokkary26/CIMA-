@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Clap, Wordmark } from '@/components/klaket/primitives'
 
 /** Change this whenever the wording below changes. */
-const UPDATED = '19 December 2026'
+const UPDATED = '26 December 2026'
 const CONTACT = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim()
 
 interface Section { title: string; body: string[] }
@@ -40,7 +40,7 @@ const DOCS: Record<LegalDoc, { title: string; intro: string; sections: Section[]
         'Settings → Delete my account removes your profile, films, files, notes, votes and crew. Copies in backups may last a little longer, and we may keep a short record of reports about broken rules.',
         'You can also ask us for a copy of your data, or to correct or delete it.',
       ] },
-      { title: 'Age', body: ['Klaket is for people aged 13 and over, or older where your country’s law sets a higher age.'] },
+      { title: 'Age', body: ['Klaket is for people aged 18 and over.'] },
       { title: 'Questions', body: [contactLine] },
     ],
   },
@@ -49,7 +49,7 @@ const DOCS: Record<LegalDoc, { title: string; intro: string; sections: Section[]
     intro: 'The agreement between you and Klaket when you use it.',
     sections: [
       { title: 'Your account', body: [
-        'You must be at least 13, or older where your country’s law says so. Use a real email address, keep your password to yourself, and have one account per person.',
+        'You must be 18 or over. Use a real email address, keep your password to yourself, and have one account per person.',
       ] },
       { title: 'Your films stay yours', body: [
         'You keep all rights to what you upload. You give Klaket permission to store it, show it and make copies at other sizes or formats, only to run the service. That permission ends when you delete it, apart from backup copies that expire later.',

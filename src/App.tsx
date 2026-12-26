@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase'
 import { usersApi } from '@/lib/api'
 import { useAuthReturn } from '@/lib/authReturn'
 import { arrivedSignedIn, rememberReturnPath, returnPath } from '@/lib/returnPath'
+import { needsAccount } from '@/lib/access'
+import ConsentPage from '@/pages/ConsentPage'
 import ToastContainer from '@/components/ui/Toast'
 import AppShell from '@/components/layout/AppShell'
 import WelcomePage from '@/pages/WelcomePage'
@@ -50,23 +52,46 @@ function OldDiscover() {
 function OnboardingRoute({ children }: { children: React.ReactNode }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const hasSelectedRole = useAuthStore((s) => s.hasSelectedRole)
+  const needsConsent = useAuthStore((s) => s.needsConsent)
   if (!isLoggedIn) return <Navigate to="/welcome" replace />
+  if (needsConsent) return <Navigate to="/consent" replace />
   if (hasSelectedRole) return <Navigate to={returnPath()} replace />
   return <>{children}</>
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+function ConsentRoute() {
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
+  const needsConsent = useAuthStore((s) => s.needsConsent)
+  if (!isLoggedIn) return <Navigate to="/welcome" replace />
+  if (!needsConsent) return <Navigate to={returnPath()} replace />
+  return <ConsentPage />
+}
+
+/** The app's screens. Visitors can look around; the rest needs an account that has agreed to the terms. */
+function AppRoute({ children }: { children: React.ReactNode }) {
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const hasSelectedRole = useAuthStore((s) => s.hasSelectedRole)
+  const needsConsent = useAuthStore((s) => s.needsConsent)
   const { pathname, search } = useLocation()
-  const ready = isLoggedIn && hasSelectedRole
+  const ready = isLoggedIn && hasSelectedRole && !needsConsent
   useEffect(() => { if (ready) arrivedSignedIn() }, [ready])
   if (!isLoggedIn) {
+    if (!needsAccount(pathname)) return <>{children}</>
     rememberReturnPath(pathname + search)
     return <Navigate to="/welcome" replace />
   }
+  if (needsConsent) {
+    rememberReturnPath(pathname + search)
+    return <Navigate to="/consent" replace />
+  }
   if (!hasSelectedRole) return <Navigate to="/onboarding" replace />
   return <>{children}</>
+}
+
+/** The bare address: Home for members, the welcome screen for everyone else. */
+function Start() {
+  const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
+  return <Navigate to={isLoggedIn ? '/home' : '/welcome'} replace />
 }
 
 function FilmmakerRoute({ children }: { children: React.ReactNode }) {
@@ -170,19 +195,20 @@ export default function App() {
 
         {/* Role selection: signed in, no role yet */}
         <Route path="/onboarding" element={<OnboardingRoute><OnboardingPage /></OnboardingRoute>} />
+        <Route path="/consent" element={<ConsentRoute />} />
 
-        <Route path="/" element={<Navigate to="/home" replace />} />
+        <Route path="/" element={<Start />} />
+        {/* Addresses from before Home, Explore and Events */}
+        <Route path="/vote" element={<Navigate to="/events" replace />} />
+        <Route path="/discover" element={<OldDiscover />} />
         {/* Old name for the crew screen */}
         <Route path="/cima" element={<Navigate to="/profile/me?tab=crew" replace />} />
 
         {/* App */}
-        <Route element={<ProtectedRoute><AppShell /></ProtectedRoute>}>
+        <Route element={<AppRoute><AppShell /></AppRoute>}>
           <Route path="/home" element={<HomePage />} />
           <Route path="/explore" element={<ExplorePage />} />
           <Route path="/events" element={<EventsPage />} />
-          {/* Addresses from before Home, Explore and Events */}
-          <Route path="/vote" element={<Navigate to="/events" replace />} />
-          <Route path="/discover" element={<OldDiscover />} />
           <Route path="/reveal" element={<RevealPage />} />
           <Route path="/film/:id" element={<FilmDetailPage />} />
           <Route path="/upload" element={<FilmmakerRoute><UploadPage /></FilmmakerRoute>} />
