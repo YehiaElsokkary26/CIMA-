@@ -34,7 +34,7 @@ const SearchField = forwardRef<HTMLInputElement, { className?: string; id?: stri
           value={query}
           onChange={(e) => change(e.target.value)}
           placeholder="Search films, scenes, filmmakers"
-          className="flex-1 min-w-0 self-stretch bg-transparent outline-none text-[16px] placeholder:text-muted-foreground"
+          className="flex-1 min-w-0 self-stretch bg-transparent outline-none text-[16px] placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
         />
         {(query || onClose) && (
           <button
