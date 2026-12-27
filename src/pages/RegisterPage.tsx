@@ -10,6 +10,7 @@ import ConsentBoxes, { NO_CONSENTS, allAgreed } from '@/components/klaket/Consen
 import GoogleButton from '@/components/klaket/GoogleButton'
 import LocalInbox from '@/components/klaket/LocalInbox'
 import { authErrorMessage, localInbox } from '@/lib/authErrors'
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password'
 import Input from '@/components/ui/Input'
 
 const ROLES: { role: UserRole; label: string; desc: string; icon: typeof Camera }[] = [
@@ -38,8 +39,9 @@ export default function RegisterPage() {
       setError('Tick all three boxes to create an account.')
       return
     }
-    if (password.length < 6) {
-      setError('Use at least 6 characters for your password.')
+    const weak = passwordProblem(password, email)
+    if (weak) {
+      setError(weak)
       return
     }
     try {
@@ -125,7 +127,7 @@ export default function RegisterPage() {
         <GoogleButton onError={setError} />
         <Input label="Name on your credits" autoComplete="name" placeholder="e.g. Hana Bakkali" value={name} onChange={(e) => setName(e.target.value)} required />
         <Input label="Email" type="email" autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <Input label="Password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+        <Input label="Password" type="password" autoComplete="new-password" placeholder={PASSWORD_HINT} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
 
         <fieldset className="flex flex-col gap-2">
           <legend className="k-label text-[13px] font-semibold mb-1">Which side of the camera?</legend>

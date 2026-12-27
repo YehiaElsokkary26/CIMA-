@@ -122,7 +122,7 @@ export default function LoginPage() {
           </Link>
         </p>
         {googleOn && <p className="text-[13px] text-muted-foreground">
-          If you’re new, continuing with Google creates your account. You confirm you’re 13 or older and agree to the{' '}
+          If you’re new, continuing with Google creates your account. You confirm you’re 18 or older and agree to the{' '}
           <Link to="/terms" className="font-semibold text-foreground underline underline-offset-2">terms</Link>,{' '}
           <Link to="/rules" className="font-semibold text-foreground underline underline-offset-2">community rules</Link> and{' '}
           <Link to="/privacy" className="font-semibold text-foreground underline underline-offset-2">privacy page</Link>.

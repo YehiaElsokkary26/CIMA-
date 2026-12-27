@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import AuthFrame, { FormError } from '@/components/klaket/AuthFrame'
 import { Clap } from '@/components/klaket/primitives'
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password'
 import Input from '@/components/ui/Input'
 
 /**
@@ -50,7 +51,8 @@ export default function ResetPasswordPage() {
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (password.length < 6) return setError('Use at least 6 characters for your password.')
+    const weak = passwordProblem(password)
+    if (weak) return setError(weak)
     if (password !== confirm) return setError('The two passwords don’t match.')
     setSaving(true)
     const { data, error: err } = await supabase.auth.updateUser({ password })
@@ -106,7 +108,7 @@ export default function ResetPasswordPage() {
     <AuthFrame eyebrow="Retake" heading="Choose a new password.">
       <form onSubmit={save} className="flex flex-col gap-3.5 pt-5" noValidate>
         {error && <FormError message={error} />}
-        <Input label="New password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
+        <Input label="New password" type="password" autoComplete="new-password" placeholder={PASSWORD_HINT} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         <Input label="Type it again" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         <div className="mt-2 flex flex-col">
           <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground rounded-t-xl" />

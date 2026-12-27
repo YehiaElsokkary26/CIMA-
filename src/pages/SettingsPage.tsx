@@ -16,6 +16,7 @@ import LocalInbox from '@/components/klaket/LocalInbox'
 import { FormError } from '@/components/klaket/AuthFrame'
 import RoleBadge from '@/components/profile/RoleBadge'
 import Avatar from '@/components/ui/Avatar'
+import { PASSWORD_HINT, passwordProblem } from '@/lib/password'
 import Input from '@/components/ui/Input'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 
@@ -273,7 +274,8 @@ function ChangeOwnPassword({ email }: { email: string }) {
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (next.length < 6) return setError('Use at least 6 characters for your new password.')
+    const weak = passwordProblem(next, email)
+    if (weak) return setError(weak)
     if (next !== confirm) return setError('The two new passwords don’t match.')
     if (next === current) return setError('Choose a password different from your current one.')
     setSaving(true)
@@ -308,7 +310,7 @@ function ChangeOwnPassword({ email }: { email: string }) {
         <form onSubmit={save} className="border-[1.5px] border-foreground bg-field p-3 flex flex-col gap-3 rounded-2xl overflow-hidden" noValidate>
           {error && <FormError message={error} />}
           <Input label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
-          <Input label="New password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={next} onChange={(e) => setNext(e.target.value)} required />
+          <Input label="New password" type="password" autoComplete="new-password" placeholder={PASSWORD_HINT} value={next} onChange={(e) => setNext(e.target.value)} required />
           <Input label="Type the new one again" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={reset} disabled={saving} className="press min-h-[46px] border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 rounded-xl">
