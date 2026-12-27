@@ -179,7 +179,7 @@ function RedirectButton({ onError }: { onError: (message: string) => void }) {
       type="button"
       onClick={go}
       disabled={busy}
-      className="press flex items-center justify-center gap-3 min-h-[52px] px-4 border-[1.5px] border-foreground bg-white text-[#1f1f1f] font-bold text-[15px] disabled:opacity-60"
+      className="press flex items-center justify-center gap-3 min-h-[52px] px-4 border-[1.5px] border-foreground bg-white text-[#1f1f1f] font-bold text-[15px] disabled:opacity-60 rounded-xl"
     >
       {busy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <GoogleMark />}
       {busy ? 'Opening Google…' : 'Continue with Google'}

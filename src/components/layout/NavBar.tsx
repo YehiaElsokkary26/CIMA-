@@ -21,7 +21,7 @@ export default function NavBar() {
   const unread = useUnreadCount()
   const isLoggedIn = useAuthStore((s) => s.isLoggedIn)
   const iconBtn =
-    'w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press hover:bg-foreground/5'
+    'w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press hover:bg-foreground/5 rounded-xl'
 
   return (
     <header className="lg:hidden shrink-0 flex flex-col gap-3 px-4 pt-4 pb-3 bg-background safe-area-top">

@@ -40,7 +40,7 @@ export function FilmStill({ film, className, eager = false }: {
 
 /** Marks a release that has only its trailer so far. */
 export function TrailerTag({ className }: { className?: string }) {
-  return <span className={cn('k-label text-[13px] font-semibold bg-k-mustard text-k-ink px-1 py-px', className)}>Trailer only</span>
+  return <span className={cn('k-label text-[13px] font-semibold bg-k-mustard text-k-ink px-1 py-px rounded-md', className)}>Trailer only</span>
 }
 
 /* ─── Poster card: vertical afeesh for grids (Home, Explore, Profile) ────────── */
@@ -64,21 +64,21 @@ export function PosterCard({
       id={domId}
       to={`/film/${film.id}`}
       className={cn(
-        'press flex flex-col border-[1.5px] border-foreground hover:-translate-y-0.5 transition-transform',
+        'press flex flex-col border-[1.5px] border-foreground hover:-translate-y-0.5 transition-transform rounded-2xl overflow-hidden',
         highlighted && 'outline outline-4 outline-k-mustard outline-offset-2',
         className,
       )}
       style={{ background: c.bg, color: c.fg }}
     >
-      <div className="relative m-2 mb-0 border-[1.5px] border-k-ink aspect-[4/5]">
+      <div className="relative m-2 mb-0 border-[1.5px] border-k-ink aspect-[4/5] rounded-xl overflow-hidden">
         <FilmStill film={film} className="absolute inset-0" />
         {film.genre?.[0] && (
-          <span className="k-label absolute end-1 top-1 text-[13px] bg-k-ink text-k-paper px-1 py-px">
+          <span className="k-label absolute end-1 top-1 text-[13px] bg-k-ink text-k-paper px-1 py-px rounded-md">
             {film.genre[0]}
           </span>
         )}
         {film.isFilmOfTheWeek && (
-          <span className="k-label absolute start-1 top-1 text-[13px] bg-k-mustard text-k-ink px-1 py-px font-semibold">
+          <span className="k-label absolute start-1 top-1 text-[13px] bg-k-mustard text-k-ink px-1 py-px font-semibold rounded-md">
             ★ FOTW
           </span>
         )}
@@ -100,7 +100,7 @@ export function PosterCard({
 
 export function PosterCardSkeleton() {
   return (
-    <div className="border-[1.5px] border-rule p-2 flex flex-col gap-2" aria-hidden="true">
+    <div className="border-[1.5px] border-rule p-2 flex flex-col gap-2 rounded-2xl overflow-hidden" aria-hidden="true">
       <div className="skeleton aspect-[4/5]" />
       <div className="skeleton h-3 w-3/4" />
       <div className="skeleton h-2.5 w-1/2" />

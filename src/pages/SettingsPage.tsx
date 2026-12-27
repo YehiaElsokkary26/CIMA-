@@ -59,7 +59,7 @@ export default function SettingsPage() {
         <PageTitle en="SETTINGS" ar="الإعدادات" />
 
         {user && (
-          <section className="border-[1.5px] border-foreground bg-card p-3.5 flex items-center gap-3.5">
+          <section className="border-[1.5px] border-foreground bg-card p-3.5 flex items-center gap-3.5 rounded-2xl overflow-hidden">
             <Avatar name={user.name} src={user.avatarUrl} size="lg" />
             <div className="min-w-0 flex flex-col gap-1">
               <b className="text-[16px] truncate">{user.name}</b>
@@ -70,7 +70,7 @@ export default function SettingsPage() {
         )}
 
         {user?.isAdmin && (
-          <Link to="/admin" className="press flex items-center justify-between gap-3 min-h-[52px] px-3 bg-k-mustard text-k-ink border-[1.5px] border-foreground">
+          <Link to="/admin" className="press flex items-center justify-between gap-3 min-h-[52px] px-3 bg-k-mustard text-k-ink border-[1.5px] border-foreground rounded-xl">
             <span className="flex items-center gap-2.5"><ShieldCheck size={16} aria-hidden="true" /><b className="text-[14px]">Review reports</b></span>
             <span aria-hidden="true">→</span>
           </Link>
@@ -78,7 +78,7 @@ export default function SettingsPage() {
 
         <section className="flex flex-col gap-2">
           <h2 className="k-label text-[13px] font-semibold">Theme</h2>
-          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 border-[1.5px] border-foreground">
+          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 border-[1.5px] border-foreground rounded-xl overflow-hidden">
             {[
               { dark: false, label: 'Newsprint', note: 'Light', swatch: 'bg-k-paper' },
               { dark: true, label: 'Screening room', note: 'Dark', swatch: 'bg-k-ink' },
@@ -95,7 +95,7 @@ export default function SettingsPage() {
                   isDarkMode === t.dark ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                 )}
               >
-                <span className={cn('w-8 h-8 border-[1.5px] border-current shrink-0', t.swatch)} aria-hidden="true" />
+                <span className={cn('w-8 h-8 border-[1.5px] border-current shrink-0 rounded-2xl overflow-hidden', t.swatch)} aria-hidden="true" />
                 <span className="flex flex-col">
                   <b className="text-[14px]">{t.label}</b>
                   <span className="k-label text-[13px] opacity-80">{t.note}</span>
@@ -107,7 +107,7 @@ export default function SettingsPage() {
 
         <section className="flex flex-col gap-2">
           <h2 className="k-label text-[13px] font-semibold">Your role</h2>
-          <div className="border-[1.5px] border-foreground bg-field flex items-center justify-between gap-3 px-3 py-3">
+          <div className="border-[1.5px] border-foreground bg-field flex items-center justify-between gap-3 px-3 py-3 rounded-2xl overflow-hidden">
             <span className="flex flex-col">
               <b className="text-[14px] flex items-center gap-2">
                 {user && <RoleBadge role={user.role} />}
@@ -120,7 +120,7 @@ export default function SettingsPage() {
               type="button"
               onClick={() => (isFilmmaker ? setConfirmRole(true) : switchRole())}
               disabled={updateRole.isPending}
-              className="press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+              className="press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60 rounded-full"
             >
               {updateRole.isPending ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : isFilmmaker ? <Eye size={14} aria-hidden="true" /> : <Camera size={14} aria-hidden="true" />}
               {isFilmmaker ? 'Switch to viewer' : 'Become a filmmaker'}
@@ -135,7 +135,7 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={logout}
-          className="press flex items-center justify-center gap-2 min-h-[50px] border-[1.5px] border-foreground font-extrabold text-[14px] hover:bg-foreground/5"
+          className="press flex items-center justify-center gap-2 min-h-[50px] border-[1.5px] border-foreground font-extrabold text-[14px] hover:bg-foreground/5 rounded-xl"
         >
           <LogOut size={16} aria-hidden="true" />
           SIGN OUT
@@ -143,14 +143,14 @@ export default function SettingsPage() {
 
         <section className="flex flex-col gap-2" aria-labelledby="danger-zone">
           <h2 id="danger-zone" className="k-label text-[13px] font-semibold text-hot">Danger zone</h2>
-          <div className="border-[1.5px] border-hot p-3 flex flex-col gap-2.5">
+          <div className="border-[1.5px] border-hot p-3 flex flex-col gap-2.5 rounded-2xl overflow-hidden">
             <p className="text-[13.5px]">
               Deleting your account removes your profile, films, uploads, notes, votes and crew for good. This can’t be undone.
             </p>
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 bg-k-red text-k-paper font-extrabold text-[13px] hover:brightness-110"
+              className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 bg-k-red text-k-paper font-extrabold text-[13px] hover:brightness-110 rounded-xl"
             >
               <Trash2 size={15} aria-hidden="true" />
               DELETE MY ACCOUNT
@@ -195,7 +195,7 @@ function BlockedPeople() {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="k-label text-[13px] font-semibold">Blocked people</h2>
-      <ul className="border-[1.5px] border-foreground bg-field">
+      <ul className="border-[1.5px] border-foreground bg-field rounded-2xl overflow-hidden">
         {data.map((p) => (
           <li key={p.id} className="flex items-center gap-3 p-2.5 border-b border-rule last:border-b-0">
             <Avatar name={p.name} src={p.avatarUrl} size="sm" />
@@ -204,7 +204,7 @@ function BlockedPeople() {
               type="button"
               disabled={setBlocked.isPending}
               onClick={() => setBlocked.mutate({ userId: p.id, blocked: false }, { onSuccess: () => toast.success(`${p.name} is unblocked.`) })}
-              className="press min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+              className="press min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60 rounded-full"
             >
               Unblock
             </button>
@@ -246,7 +246,7 @@ function GooglePassword({ email }: { email: string }) {
           <LocalInbox />
         </>
       ) : (
-        <button type="button" onClick={send} disabled={state === 'sending'} className="press min-h-[48px] px-3 border-[1.5px] border-foreground bg-field text-start font-bold text-[14px] hover:bg-foreground/5 disabled:opacity-60">
+        <button type="button" onClick={send} disabled={state === 'sending'} className="press min-h-[48px] px-3 border-[1.5px] border-foreground bg-field text-start font-bold text-[14px] hover:bg-foreground/5 disabled:opacity-60 rounded-xl">
           {state === 'sending' ? 'Sending…' : 'Email me a link to set one anyway'}
         </button>
       )}
@@ -296,7 +296,7 @@ function ChangeOwnPassword({ email }: { email: string }) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="press flex items-center justify-between gap-3 min-h-[52px] px-3 border-[1.5px] border-foreground bg-field text-start hover:bg-foreground/5"
+          className="press flex items-center justify-between gap-3 min-h-[52px] px-3 border-[1.5px] border-foreground bg-field text-start hover:bg-foreground/5 rounded-xl"
         >
           <span className="flex items-center gap-2.5">
             <KeyRound size={16} aria-hidden="true" />
@@ -305,19 +305,19 @@ function ChangeOwnPassword({ email }: { email: string }) {
           <span aria-hidden="true">→</span>
         </button>
       ) : (
-        <form onSubmit={save} className="border-[1.5px] border-foreground bg-field p-3 flex flex-col gap-3" noValidate>
+        <form onSubmit={save} className="border-[1.5px] border-foreground bg-field p-3 flex flex-col gap-3 rounded-2xl overflow-hidden" noValidate>
           {error && <FormError message={error} />}
           <Input label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
           <Input label="New password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={next} onChange={(e) => setNext(e.target.value)} required />
           <Input label="Type the new one again" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={reset} disabled={saving} className="press min-h-[46px] border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5">
+            <button type="button" onClick={reset} disabled={saving} className="press min-h-[46px] border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 rounded-xl">
               CANCEL
             </button>
             <button
               type="submit"
               disabled={saving || !current || !next || !confirm}
-              className="press min-h-[46px] bg-solid text-solid-foreground font-extrabold text-[13px] disabled:opacity-60 flex items-center justify-center gap-2"
+              className="press min-h-[46px] bg-solid text-solid-foreground font-extrabold text-[13px] disabled:opacity-60 flex items-center justify-center gap-2 rounded-xl"
             >
               {saving && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
               SAVE

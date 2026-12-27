@@ -52,12 +52,12 @@ export default function ReportDialog({ target, targetId, name, onClose }: {
         aria-labelledby={`${id}-title`}
         onClick={(e) => e.stopPropagation()}
         onSubmit={submit}
-        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto border-[1.5px] border-foreground bg-background"
+        className="w-full sm:max-w-md max-h-[92vh] overflow-y-auto border-[1.5px] border-foreground bg-background rounded-2xl"
       >
         <div className="clap h-3" aria-hidden="true" />
         <div className="flex items-center justify-between px-4 pt-3 gap-3">
           <h2 id={`${id}-title`} className="k-display text-[24px]">REPORT THIS {WHAT[target]}</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press">
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press rounded-xl">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
@@ -70,7 +70,7 @@ export default function ReportDialog({ target, targetId, name, onClose }: {
               <label
                 key={r.id}
                 className={cn(
-                  'flex items-center gap-3 min-h-[44px] px-3 border-[1.5px] border-foreground cursor-pointer text-[14px] font-semibold',
+                  'flex items-center gap-3 min-h-[44px] px-3 border-[1.5px] border-foreground cursor-pointer text-[14px] font-semibold rounded-xl',
                   i > 0 && 'border-t-0',
                   reason === r.id ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                 )}
@@ -93,7 +93,7 @@ export default function ReportDialog({ target, targetId, name, onClose }: {
           <button type="button" onClick={onClose} disabled={report.isPending} className="min-h-[50px] font-extrabold text-[13px] border-e-[1.5px] border-foreground hover:bg-foreground/5">
             CANCEL
           </button>
-          <button type="submit" disabled={!reason || report.isPending} className="min-h-[50px] font-extrabold text-[13px] bg-k-red text-k-paper disabled:opacity-50 flex items-center justify-center gap-2">
+          <button type="submit" disabled={!reason || report.isPending} className="min-h-[50px] font-extrabold text-[13px] bg-k-red text-k-paper disabled:opacity-50 flex items-center justify-center gap-2 rounded-xl">
             {report.isPending && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
             SEND REPORT
           </button>

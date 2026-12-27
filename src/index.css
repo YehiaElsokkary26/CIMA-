@@ -35,8 +35,8 @@
     --border: 34 20% 7%;               /* slate lines are ink */
     --input: 42 68% 95%;
     --ring: 1 72% 45%;
-    --radius: 0px;
-    --tabbar: 64px;                    /* phone tab bar, without the safe area */
+    --radius: 12px;
+    --tabbar: 88px;                    /* floating phone tab bar and its gaps, without the safe area */
 
     --hot: 1 72% 45%;                  /* red as text on the ground */
     --rule: 42 29% 74%;                /* #CFC3A8 hairlines */
@@ -134,7 +134,7 @@
     letter-spacing: -0.01em;
   }
   .k-label {
-    font-family: Archivo, 'IBM Plex Sans Arabic', Arial, sans-serif;
+    font-family: Outfit, 'IBM Plex Sans Arabic', Arial, sans-serif;
     font-variant-numeric: tabular-nums;
   }
   .k-poster {
@@ -197,7 +197,7 @@
     min-height: 48px;
     padding: 0 12px;
     font-size: 16px;
-    border-radius: 0;
+    border-radius: 12px;
     outline: none;
   }
   .input-k:focus { outline: 2px solid hsl(var(--hot)); outline-offset: 1px; }

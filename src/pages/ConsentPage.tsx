@@ -37,7 +37,7 @@ export default function ConsentPage() {
         <button
           type="submit"
           disabled={!allAgreed(boxes) || saving}
-          className="press flex justify-between items-center min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] disabled:opacity-60"
+          className="press flex justify-between items-center min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] disabled:opacity-60 rounded-xl"
           style={{ fontStretch: '115%' }}
         >
           <span>{saving ? 'SAVING…' : 'CONTINUE'}</span>

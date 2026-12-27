@@ -13,7 +13,7 @@ interface EmptyStateProps {
 export default function EmptyState({ icon: Icon, title, subtitle, action, className }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-center gap-4 py-12 px-6 text-center', className)}>
-      <div className="w-full max-w-[220px] border-[1.5px] border-foreground">
+      <div className="w-full max-w-[220px] border-[1.5px] border-foreground rounded-2xl overflow-hidden">
         <div className="clap h-3" aria-hidden="true" />
         <div className="flex items-center justify-center py-5 bg-card">
           <Icon size={28} strokeWidth={1.75} />

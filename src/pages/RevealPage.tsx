@@ -35,7 +35,7 @@ export default function RevealPage() {
             type="button"
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))}
             aria-label="Close"
-            className="w-11 h-11 flex items-center justify-center border-[1.5px] border-k-paper press"
+            className="w-11 h-11 flex items-center justify-center border-[1.5px] border-k-paper press rounded-xl"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -45,7 +45,7 @@ export default function RevealPage() {
           title="No winner yet"
           subtitle="The envelope opens when this week’s vote closes."
           action={
-            <Link to="/events" className="press inline-flex items-center min-h-[48px] px-4 bg-k-mustard text-k-ink font-extrabold text-[14px]">
+            <Link to="/events" className="press inline-flex items-center min-h-[48px] px-4 bg-k-mustard text-k-ink font-extrabold text-[14px] rounded-xl">
               GO TO THE VOTE →
             </Link>
           }
@@ -105,7 +105,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
           type="button"
           onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))}
           aria-label="Close"
-          className="w-11 h-11 flex items-center justify-center border-[1.5px] border-k-paper press"
+          className="w-11 h-11 flex items-center justify-center border-[1.5px] border-k-paper press rounded-xl"
         >
           <X size={20} aria-hidden="true" />
         </button>
@@ -138,8 +138,8 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
           </div>
         ) : (
           <div className="flex-1 flex flex-col pt-5 animate-fade-up">
-            <div className="clap-fixed h-[22px] border-2 border-k-paper -rotate-[4deg] origin-bottom-left" aria-hidden="true" />
-            <div className="bg-k-teal border-2 border-k-paper flex flex-col">
+            <div className="clap-fixed h-[22px] border-2 border-k-paper -rotate-[4deg] origin-bottom-left rounded-2xl overflow-hidden" aria-hidden="true" />
+            <div className="bg-k-teal border-2 border-k-paper flex flex-col rounded-2xl overflow-hidden">
               <FilmStill film={winner} className="h-[280px] sm:h-[340px] border-b-2 border-k-paper" />
               <div className="p-3 flex flex-col gap-1">
                 <span className="k-label text-[13px] text-k-mustard font-semibold">
@@ -154,7 +154,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
               </div>
             </div>
             {others.length > 0 && (
-              <div className="grid grid-cols-2 border-[1.5px] border-k-smoke mt-3">
+              <div className="grid grid-cols-2 border-[1.5px] border-k-smoke mt-3 rounded-xl overflow-hidden">
                 {others.map((f, i) => (
                   <Link key={f.id} to={`/film/${f.id}`} className={`slate-cell text-k-sand hover:bg-white/5 ${i === 0 ? 'border-e-[1.5px] border-k-smoke' : ''}`}>
                     {i === 0 ? 'Runner-up' : 'Third'}
@@ -171,7 +171,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
             <button
               type="button"
               onClick={run}
-              className="press flex justify-between items-center min-h-[56px] px-4 bg-k-red text-k-paper font-black text-[17px]"
+              className="press flex justify-between items-center min-h-[56px] px-4 bg-k-red text-k-paper font-black text-[17px] rounded-xl"
               style={{ fontStretch: '120%' }}
             >
               <span>OPEN THE ENVELOPE</span>
@@ -182,7 +182,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
             <>
               <Link
                 to={`/film/${winner.id}`}
-                className="press flex justify-between items-center min-h-[56px] px-4 bg-k-mustard text-k-ink font-black text-[17px]"
+                className="press flex justify-between items-center min-h-[56px] px-4 bg-k-mustard text-k-ink font-black text-[17px] rounded-xl"
                 style={{ fontStretch: '120%' }}
               >
                 <span>WATCH THE WINNER</span>
@@ -191,7 +191,7 @@ function RevealStage({ winner, others }: { winner: Film; others: NonNullable<Fil
               <button
                 type="button"
                 onClick={run}
-                className="press flex justify-between items-center min-h-[52px] px-4 border-[1.5px] border-k-paper font-extrabold text-[14px]"
+                className="press flex justify-between items-center min-h-[52px] px-4 border-[1.5px] border-k-paper font-extrabold text-[14px] rounded-xl"
               >
                 <span>PLAY THE REVEAL AGAIN</span>
                 <span aria-hidden="true">↺</span>

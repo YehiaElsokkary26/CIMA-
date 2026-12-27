@@ -69,7 +69,7 @@ export default function Festival() {
                 type="button"
                 aria-pressed={e.id === shown.id}
                 onClick={() => setParams({ event: e.id }, { replace: true })}
-                className={cn('press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold', e.id === shown.id ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
+                className={cn('press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold rounded-full', e.id === shown.id ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
               >
                 {e.name}
               </button>
@@ -111,7 +111,7 @@ function Ballot({ event }: { event: FestivalEventDetail }) {
                 type="button"
                 aria-pressed={c.id === award.id}
                 onClick={() => setAwardId(c.id)}
-                className={cn('press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground font-extrabold text-[13px]', c.id === award.id ? 'bg-k-mustard text-k-ink' : 'hover:bg-foreground/5')}
+                className={cn('press shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-3 border-[1.5px] border-foreground font-extrabold text-[13px] rounded-full', c.id === award.id ? 'bg-k-mustard text-k-ink' : 'hover:bg-foreground/5')}
               >
                 {c.name}
                 {event.myVotes[c.id] && <Check size={15} aria-label="voted" />}
@@ -142,7 +142,7 @@ function Ballot({ event }: { event: FestivalEventDetail }) {
                 className="press flex flex-col gap-1 text-start disabled:cursor-default"
               >
                 <span className="relative block">
-                  <FilmStill film={f} className={cn('aspect-[4/5] border-[1.5px] border-foreground', own && open && 'opacity-60')} />
+                  <FilmStill film={f} className={cn('aspect-[4/5] border-[1.5px] border-foreground rounded-xl overflow-hidden', own && open && 'opacity-60')} />
                   {f.trailerOnly && <TrailerTag className="absolute start-1 bottom-1" />}
                   {selected && <VoteCircle className="-left-2 -top-2 w-[calc(100%+16px)] h-[calc(100%+16px)]" />}
                 </span>
@@ -168,13 +168,13 @@ function Winners({ event }: { event: FestivalEventDetail }) {
           return film ? [{ film, votes: r.votes }] : []
         })
         return (
-          <li key={c.id} className="border-[1.5px] border-foreground bg-card flex flex-col">
+          <li key={c.id} className="border-[1.5px] border-foreground bg-card flex flex-col rounded-2xl overflow-hidden">
             <h2 className="px-3 py-2 bg-k-mustard text-k-ink border-b-[1.5px] border-foreground font-black text-[15px] uppercase">
               ★ {c.name}{won.length > 1 && ' · tie'}
             </h2>
             {won.length ? won.map(({ film, votes }) => (
               <Link key={film.id} to={`/film/${film.id}`} className="press group grid grid-cols-[84px_minmax(0,1fr)] gap-3 items-center p-2.5 border-b border-rule last:border-b-0">
-                <FilmStill film={film} className="aspect-[4/5] border-[1.5px] border-foreground" />
+                <FilmStill film={film} className="aspect-[4/5] border-[1.5px] border-foreground rounded-xl overflow-hidden" />
                 <span className="min-w-0">
                   <b className="block text-[16px] leading-tight break-words group-hover:text-hot">{film.title}</b>
                   <span className="block text-[13px] text-muted-foreground truncate">{film.uploader?.name ?? 'Unknown'}</span>

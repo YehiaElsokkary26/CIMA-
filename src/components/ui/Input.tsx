@@ -43,7 +43,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="k-label text-[13px] font-semibold min-w-[64px] border-[1.5px] border-foreground bg-field hover:bg-muted"
+              className="k-label text-[13px] font-semibold min-w-[64px] border-[1.5px] border-foreground bg-field hover:bg-muted rounded-2xl overflow-hidden"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? 'Hide' : 'Show'}

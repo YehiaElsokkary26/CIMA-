@@ -54,7 +54,7 @@ export default function Sidebar() {
               className={cn(
                 'flex items-center gap-3 px-5 min-h-[46px] k-label text-[15px] font-semibold border-y border-transparent',
                 isUpload
-                  ? 'mx-4 my-2 px-3 bg-k-red text-k-paper hover:brightness-110'
+                  ? 'mx-4 my-2 px-3 rounded-xl bg-k-red text-k-paper hover:brightness-110'
                   : active
                     ? 'bg-solid text-solid-foreground'
                     : 'hover:bg-foreground/5',

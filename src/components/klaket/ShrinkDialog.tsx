@@ -78,12 +78,12 @@ export default function ShrinkDialog({ file, limitMB, onDone, onCancel }: {
   }
 
   const percent = stage.name === 'working' ? Math.round(stage.done * 100) : 0
-  const quiet = 'press min-h-[50px] px-4 border-[1.5px] border-foreground text-[14px] font-semibold hover:bg-foreground/5'
+  const quiet = 'press min-h-[50px] px-4 border-[1.5px] border-foreground text-[14px] font-semibold hover:bg-foreground/5 rounded-xl'
 
   // In the body; clicks stop here so they don't reach a dialog underneath.
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-black/60" onClick={(e) => e.stopPropagation()}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className="w-full sm:max-w-md border-[1.5px] border-foreground bg-background text-foreground">
+      <div role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} className="w-full sm:max-w-md border-[1.5px] border-foreground bg-background text-foreground rounded-2xl">
         <div className="clap h-3" aria-hidden="true" />
         <div className="p-4 flex flex-col gap-3">
           <h2 id={`${id}-title`} className="k-display text-[24px]">{stage.name === 'working' ? 'SHRINKING' : 'TOO BIG'}</h2>
@@ -101,7 +101,7 @@ export default function ShrinkDialog({ file, limitMB, onDone, onCancel }: {
           </div>
           {stage.name === 'working' && (
             <div className="flex flex-col gap-1">
-              <div className="h-2.5 border-[1.5px] border-foreground bg-field" role="progressbar" aria-label="Shrinking progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+              <div className="h-2.5 border-[1.5px] border-foreground bg-field rounded-xl" role="progressbar" aria-label="Shrinking progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                 <div className="h-full bg-k-red transition-all" style={{ width: `${percent}%` }} />
               </div>
               <span className="text-[13px] text-muted-foreground">{percent}%</span>
@@ -112,7 +112,7 @@ export default function ShrinkDialog({ file, limitMB, onDone, onCancel }: {
               {stage.name === 'working' ? 'Cancel' : 'Choose another file'}
             </button>
             {stage.name === 'ask' && (
-              <button type="button" onClick={() => void start(stage.plan)} className="press min-h-[50px] px-4 bg-k-red text-k-paper text-[14px] font-extrabold">
+              <button type="button" onClick={() => void start(stage.plan)} className="press min-h-[50px] px-4 bg-k-red text-k-paper text-[14px] font-extrabold rounded-xl">
                 Shrink it
               </button>
             )}

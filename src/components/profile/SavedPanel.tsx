@@ -55,7 +55,7 @@ function Boards({ onOpen }: { onOpen: (id: string) => void }) {
           {boards.map((b) => (
             <li key={b.id}>
               <button type="button" onClick={() => onOpen(b.id)} className="press group block w-full text-start">
-                <span className="grid grid-cols-[2fr_1fr] grid-rows-2 gap-px h-28 border-[1.5px] border-foreground bg-foreground overflow-hidden" aria-hidden="true">
+                <span className="grid grid-cols-[2fr_1fr] grid-rows-2 gap-px h-28 border-[1.5px] border-foreground bg-foreground overflow-hidden rounded-2xl" aria-hidden="true">
                   {[0, 1, 2].map((i) => b.covers[i]
                     ? <img key={i} src={b.covers[i]} alt="" className={i === 0 ? 'row-span-2 w-full h-full object-cover min-h-0' : 'w-full h-full object-cover min-h-0'} />
                     : <span key={i} className={i === 0 ? 'row-span-2 bg-field' : 'bg-field'} />)}
@@ -75,9 +75,9 @@ function Boards({ onOpen }: { onOpen: (id: string) => void }) {
           onChange={(e) => setName(e.target.value)}
           maxLength={60}
           placeholder="New board name"
-          className="flex-1 min-w-0 min-h-[48px] px-3 bg-field border-[1.5px] border-foreground text-[16px] outline-none placeholder:text-muted-foreground"
+          className="flex-1 min-w-0 min-h-[48px] px-3 bg-field border-[1.5px] border-foreground text-[16px] outline-none placeholder:text-muted-foreground rounded-xl"
         />
-        <button type="submit" disabled={!name.trim() || create.isPending} className="press min-h-[48px] px-4 bg-solid text-solid-foreground text-[13px] font-semibold disabled:opacity-50">
+        <button type="submit" disabled={!name.trim() || create.isPending} className="press min-h-[48px] px-4 bg-solid text-solid-foreground text-[13px] font-semibold disabled:opacity-50 rounded-xl">
           Create
         </button>
       </form>
@@ -108,7 +108,7 @@ function OneBoard({ id, onBack }: { id: string; onBack: () => void }) {
               <h2 className="k-display text-[24px] uppercase break-words">{board.name}</h2>
               <p className="text-[13px] text-muted-foreground">{plural(board.films.length, 'film')} · only you can see this</p>
             </div>
-            <button type="button" onClick={() => setConfirm(true)} aria-label={`Delete the board ${board.name}`} className="press w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground">
+            <button type="button" onClick={() => setConfirm(true)} aria-label={`Delete the board ${board.name}`} className="press w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground rounded-xl">
               <Trash2 size={17} aria-hidden="true" />
             </button>
           </div>

@@ -12,7 +12,7 @@ export function SearchBox({ id, label, placeholder, value, onChange }: {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="k-label text-[13px] text-muted-foreground">{label}</label>
-      <div className="flex items-center gap-2 border-[1.5px] border-foreground bg-field px-3 min-h-[48px]">
+      <div className="flex items-center gap-2 border-[1.5px] border-foreground bg-field px-3 min-h-[48px] rounded-xl">
         <Search size={18} aria-hidden="true" />
         <input
           id={id}
@@ -46,7 +46,7 @@ export function Chips({ label, options, value, onChange, lead }: {
           aria-pressed={value === o}
           onClick={() => onChange(o)}
           className={cn(
-            'shrink-0 k-label text-[13px] font-semibold px-3 min-h-[44px] min-w-[44px] border-[1.5px] border-foreground press',
+            'shrink-0 k-label text-[13px] font-semibold px-3 min-h-[44px] min-w-[44px] border-[1.5px] border-foreground press rounded-full',
             value === o ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
           )}
         >
@@ -63,7 +63,7 @@ export function LoadMore({ busy, onClick }: { busy: boolean; onClick: () => void
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="press w-full min-h-[48px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+      className="press w-full min-h-[48px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60 rounded-xl"
     >
       {busy ? 'Loading…' : 'Load more'}
     </button>

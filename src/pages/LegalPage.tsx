@@ -104,13 +104,13 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
     <div key={doc} className="h-full scroll-container bg-background">
       <div className="max-w-2xl mx-auto px-4 pt-4 pb-10 flex flex-col gap-5">
         <header className="flex items-center justify-between">
-          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))} aria-label="Back" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press">
+          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))} aria-label="Back" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press rounded-xl">
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
           <Wordmark size="sm" />
           <span className="w-11" />
         </header>
-        <nav aria-label="Rules, terms and privacy" className="grid grid-cols-3 border-[1.5px] border-foreground">
+        <nav aria-label="Rules, terms and privacy" className="grid grid-cols-3 border-[1.5px] border-foreground rounded-xl overflow-hidden">
           {ORDER.map((o) => (
             <Link key={o.id} to={`/${o.id}`} replace aria-current={o.id === doc ? 'page' : undefined}
               className={`min-h-[44px] flex items-center justify-center k-label text-[13px] font-semibold ${o.id === doc ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5'}`}>
@@ -123,7 +123,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
           <p className="text-[16px]">{d.intro}</p>
           <p className="k-label text-[13px] text-muted-foreground">Updated {UPDATED}</p>
         </div>
-        <Clap className="h-2.5 border-[1.5px] border-foreground" />
+        <Clap className="h-2.5 border-[1.5px] border-foreground rounded-xl" />
         {d.sections.map((s) => (
           <section key={s.title} className="flex flex-col gap-2">
             <h2 className="font-extrabold text-[17px]">{s.title}</h2>

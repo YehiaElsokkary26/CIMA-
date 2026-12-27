@@ -43,7 +43,7 @@ export default function SaveSheet({ film, onClose, onRemove }: {
         aria-modal="true"
         aria-labelledby={`${id}-title`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto border-[1.5px] border-foreground bg-background text-foreground"
+        className="w-full sm:max-w-md max-h-[85vh] overflow-y-auto border-[1.5px] border-foreground bg-background text-foreground rounded-2xl"
       >
         <div className="clap h-3" aria-hidden="true" />
         <div className="flex items-center justify-between px-4 pt-3 gap-3">
@@ -51,7 +51,7 @@ export default function SaveSheet({ film, onClose, onRemove }: {
             <h2 id={`${id}-title`} className="k-display text-[24px]">SAVED</h2>
             <p className="text-[13px] text-muted-foreground truncate">{film.title}</p>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press">
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press rounded-xl">
             <X size={20} aria-hidden="true" />
           </button>
         </div>
@@ -77,7 +77,7 @@ export default function SaveSheet({ film, onClose, onRemove }: {
                     aria-pressed={b.has}
                     disabled={toggle.isPending}
                     onClick={() => toggle.mutate({ boardId: b.id, on: !b.has })}
-                    className={cn('press w-full flex items-center gap-3 p-1.5 border-[1.5px] border-foreground text-start', b.has ? 'bg-k-mustard text-k-ink' : 'hover:bg-foreground/5')}
+                    className={cn('press w-full flex items-center gap-3 p-1.5 border-[1.5px] border-foreground text-start rounded-2xl overflow-hidden', b.has ? 'bg-k-mustard text-k-ink' : 'hover:bg-foreground/5')}
                   >
                     {b.covers[0]
                       ? <img src={b.covers[0]} alt="" className="w-11 h-11 object-cover shrink-0" />
@@ -101,9 +101,9 @@ export default function SaveSheet({ film, onClose, onRemove }: {
               onChange={(e) => setName(e.target.value)}
               maxLength={60}
               placeholder="New board, e.g. Night shots"
-              className="flex-1 min-w-0 min-h-[48px] px-3 bg-field border-[1.5px] border-foreground text-[16px] outline-none placeholder:text-muted-foreground"
+              className="flex-1 min-w-0 min-h-[48px] px-3 bg-field border-[1.5px] border-foreground text-[16px] outline-none placeholder:text-muted-foreground rounded-xl"
             />
-            <button type="submit" disabled={!name.trim() || create.isPending} className="press min-h-[48px] px-4 bg-solid text-solid-foreground text-[13px] font-semibold disabled:opacity-50">
+            <button type="submit" disabled={!name.trim() || create.isPending} className="press min-h-[48px] px-4 bg-solid text-solid-foreground text-[13px] font-semibold disabled:opacity-50 rounded-xl">
               Create
             </button>
           </form>

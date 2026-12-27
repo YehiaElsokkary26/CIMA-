@@ -26,7 +26,7 @@ export default function ConsentBoxes({ value, onChange }: { value: Consents; onC
   ]
 
   return (
-    <fieldset className="flex flex-col border-[1.5px] border-foreground bg-card">
+    <fieldset className="flex flex-col border-[1.5px] border-foreground bg-card rounded-2xl overflow-hidden">
       <legend className="sr-only">Before you join</legend>
       {rows.map(({ key, label }) => (
         <label key={key} className="flex items-start gap-3 px-3 py-2.5 min-h-[44px] text-[14px] border-b border-rule last:border-b-0 cursor-pointer">

@@ -167,7 +167,7 @@ export default function HomePage() {
         subtitle="No films yet. Be the first to put one in front of the community."
         action={
           isFilmmaker ? (
-            <Link to="/upload" className="press inline-flex items-center min-h-[48px] px-4 bg-k-red text-k-paper font-extrabold text-[14px]">
+            <Link to="/upload" className="press inline-flex items-center min-h-[48px] px-4 bg-k-red text-k-paper font-extrabold text-[14px] rounded-xl">
               UPLOAD YOUR FILM
             </Link>
           ) : undefined
@@ -205,7 +205,7 @@ export default function HomePage() {
           value={filter}
           onChange={setFilter}
           lead={user && (
-            <Link to="/profile/me?tab=saved" className="shrink-0 inline-flex items-center gap-1.5 k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground bg-k-mustard text-k-ink press">
+            <Link to="/profile/me?tab=saved" className="shrink-0 inline-flex items-center gap-1.5 k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground bg-k-mustard text-k-ink press rounded-full">
               <Bookmark size={15} aria-hidden="true" /> Saved
             </Link>
           )}

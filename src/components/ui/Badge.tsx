@@ -15,7 +15,7 @@ export default function Badge({ children, variant = 'default', className }: Badg
         variant === 'film' && 'bg-k-ink text-k-paper',
         variant === 'crew' && 'bg-k-teal text-k-paper',
         variant === 'live' && 'bg-k-mustard text-k-ink',
-        variant === 'default' && 'border border-foreground',
+        variant === 'default' && 'border border-foreground rounded-md',
         className,
       )}
     >

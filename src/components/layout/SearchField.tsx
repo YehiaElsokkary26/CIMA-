@@ -23,7 +23,7 @@ const SearchField = forwardRef<HTMLInputElement, { className?: string; id?: stri
           e.preventDefault()
           if (query.trim() && location.pathname !== '/home') navigate('/home')
         }}
-        className={cn('flex items-center gap-2 border-[1.5px] border-foreground bg-field px-2.5 min-h-[44px]', className)}
+        className={cn('flex items-center gap-2 border-[1.5px] border-foreground bg-field px-2.5 min-h-[44px] rounded-xl', className)}
       >
         <label htmlFor={id} className="sr-only">Search films</label>
         <Search size={16} aria-hidden="true" className="shrink-0" />

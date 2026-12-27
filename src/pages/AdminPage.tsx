@@ -63,7 +63,7 @@ export default function AdminPage() {
           ) : (
             <ul className="flex flex-col gap-3">
               {reports.data.map((r) => (
-                <li key={`${r.targetType}-${r.targetId}`} className="border-[1.5px] border-foreground bg-card">
+                <li key={`${r.targetType}-${r.targetId}`} className="border-[1.5px] border-foreground bg-card rounded-2xl overflow-hidden">
                   <div className="p-3.5 flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2 k-label text-[13px] font-semibold">
                       <span className="text-hot">{KIND[r.targetType]} · {plural(r.count, 'report')}</span>
@@ -110,7 +110,7 @@ export default function AdminPage() {
         {!!suspended.data?.length && (
           <section className="flex flex-col gap-2" aria-label="Suspended accounts">
             <SectionHeader title="SUSPENDED" meta={plural(suspended.data.length, 'account')} />
-            <ul className="border-[1.5px] border-foreground">
+            <ul className="border-[1.5px] border-foreground rounded-2xl overflow-hidden">
               {suspended.data.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 p-3 border-b border-rule last:border-b-0">
                   <span className="min-w-0 flex flex-col">
@@ -121,7 +121,7 @@ export default function AdminPage() {
                     type="button"
                     disabled={restore.isPending}
                     onClick={() => restore.mutate(p.id, { onSuccess: () => toast.success(`${p.name} can sign in again.`) })}
-                    className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                    className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60 rounded-full"
                   >
                     Restore
                   </button>

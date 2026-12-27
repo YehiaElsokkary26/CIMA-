@@ -16,8 +16,8 @@ export default function WelcomePage() {
         </div>
 
         <div className="relative -mt-5 px-3.5" aria-hidden="true">
-          <div className="clap-fixed h-[30px] border-2 border-k-paper -rotate-6 origin-bottom-left" />
-          <div className="clap-fixed h-[30px] border-2 border-t-0 border-k-paper" />
+          <div className="clap-fixed h-[30px] border-2 border-k-paper -rotate-6 origin-bottom-left rounded-xl" />
+          <div className="clap-fixed h-[30px] border-2 border-t-0 border-k-paper rounded-b-2xl" />
         </div>
 
         <div className="px-4 pt-5 flex flex-col gap-1">
@@ -28,7 +28,7 @@ export default function WelcomePage() {
           <p className="text-[18px] leading-snug mt-2.5 max-w-[30ch]">
             Post your films. Find your crew. One premiere every week.
           </p>
-          <div className="grid grid-cols-3 border-[1.5px] border-k-smoke mt-3.5">
+          <div className="grid grid-cols-3 border-[1.5px] border-k-smoke mt-3.5 rounded-xl overflow-hidden">
             <div className="slate-cell border-e-[1.5px] border-k-smoke text-k-sand">Films<b className="text-k-paper">Student shorts</b></div>
             <div className="slate-cell border-e-[1.5px] border-k-smoke text-k-sand">Vote<b className="text-k-paper">Every week</b></div>
             <div className="slate-cell text-k-sand">Crew<b className="text-k-paper">Call sheets</b></div>
@@ -38,7 +38,7 @@ export default function WelcomePage() {
         <div className="mt-auto px-4 pt-6 pb-8 flex flex-col gap-2 safe-area-bottom">
           <Link
             to="/register"
-            className="press flex justify-between items-center min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px]"
+            className="press flex justify-between items-center min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] rounded-xl"
             style={{ fontStretch: '115%' }}
           >
             <span>CREATE ACCOUNT</span>
@@ -46,7 +46,7 @@ export default function WelcomePage() {
           </Link>
           <Link
             to="/login"
-            className="press flex justify-between items-center min-h-[52px] px-4 border-[1.5px] border-k-paper font-extrabold text-[15px]"
+            className="press flex justify-between items-center min-h-[52px] px-4 border-[1.5px] border-k-paper font-extrabold text-[15px] rounded-xl"
             style={{ fontStretch: '110%' }}
           >
             <span>I HAVE AN ACCOUNT</span>
