@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Ban, Bookmark, Film as FilmIcon, Flag, GraduationCap, Handshake, Loader2, LogOut, MapPin, Pencil } from 'lucide-react'
+import { AlertCircle, Ban, Bookmark, Film as FilmIcon, Flag, GraduationCap, Handshake, Loader2, LogOut, MapPin, Pencil, Settings } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
 import { useAccountGate } from '@/hooks/useAccountGate'
 import type { Film } from '@/types'
@@ -21,6 +21,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ReportDialog from '@/components/klaket/ReportDialog'
 import CrewPanel from '@/components/profile/CrewPanel'
 import SavedPanel from '@/components/profile/SavedPanel'
+import LightsSwitch from '@/components/profile/LightsSwitch'
 
 type Tab = 'Films' | 'Saved' | 'Crew'
 
@@ -126,7 +127,7 @@ export default function ProfilePage() {
             <div className="flex gap-1.5 flex-wrap">
               <RoleBadge role={profile.role} />
               {openToCollab && (
-                <span className="inline-flex items-center gap-1 k-label text-[13px] font-semibold px-2 py-[3px] bg-k-mustard text-k-ink">
+                <span className="inline-flex items-center gap-1 k-label text-[13px] font-semibold px-2 py-[3px] bg-k-mustard text-k-ink rounded-md">
                   <Handshake size={11} aria-hidden="true" /> Open to crew
                 </span>
               )}
@@ -135,6 +136,9 @@ export default function ProfilePage() {
               <div className="flex gap-1.5">
                 <Link to="/profile/me/edit" className="inline-flex items-center gap-1.5 k-label text-[13px] bg-k-ink text-k-paper px-2.5 min-h-[44px] press rounded-xl">
                   <Pencil size={13} aria-hidden="true" /> Edit
+                </Link>
+                <Link to="/settings" className="inline-flex items-center gap-1.5 k-label text-[13px] bg-k-ink text-k-paper px-2.5 min-h-[44px] press rounded-xl">
+                  <Settings size={13} aria-hidden="true" /> Settings
                 </Link>
                 <button
                   type="button"
@@ -254,6 +258,7 @@ export default function ProfilePage() {
               </span>
             </button>
           )}
+          {isOwn && <LightsSwitch />}
           {isOwn && !isFilmmaker && (
             <button
               type="button"

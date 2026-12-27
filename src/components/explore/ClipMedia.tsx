@@ -120,7 +120,7 @@ export default function ClipMedia({ film, active, near = false, muted = true, fi
         )}
       />
       {source?.from !== 'trailer' && (
-        <span className="absolute start-2 top-2 px-2 py-0.5 bg-k-ink text-k-paper text-[13px] font-semibold">
+        <span className="absolute start-2 top-2 px-2 py-0.5 bg-k-ink text-k-paper text-[13px] font-semibold rounded-md">
           {source ? 'From the film' : 'No clip yet'}
         </span>
       )}
