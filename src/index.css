@@ -169,6 +169,7 @@
 
   /* ─── Slate cells ──────────────────────────────────────────────────── */
   .slate-cell {
+    font-style: italic; /* the labels lean; the values below stay upright */
     font-family: Archivo, 'IBM Plex Sans Arabic', Arial, sans-serif;
     font-variant-numeric: tabular-nums;
     font-size: 13px;
@@ -176,6 +177,7 @@
     padding: 5px 8px;
   }
   .slate-cell b {
+    font-style: normal;
     /* Two lines, so "Neo-Noir · Thriller" isn't cut off. */
     display: -webkit-box;
     -webkit-box-orient: vertical;
