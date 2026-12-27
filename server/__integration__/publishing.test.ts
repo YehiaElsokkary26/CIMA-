@@ -48,6 +48,16 @@ describe('releasing a film', () => {
     expect(await sql('SELECT 1 FROM films')).toHaveLength(0)
   })
 
+  it.each([
+    [0, 'Runtime is in whole minutes. Leave it blank if the film is under a minute.'],
+    [601, 'Runtime can be up to 600 minutes.'],
+  ])('says what is wrong with a runtime of %d in plain words', async (runtime, message) => {
+    const hana = await filmmaker()
+    const res = await release(hana, { runtime })
+    expect(res.status).toBe(422)
+    expect(res.body.errors.runtime).toEqual([message])
+  })
+
   it('records when the maker confirmed the rights', async () => {
     const hana = await filmmaker()
     const film = (await release(hana, {})).body

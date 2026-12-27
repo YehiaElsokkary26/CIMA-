@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -27,14 +28,17 @@ export function SearchBox({ id, label, placeholder, value, onChange }: {
 }
 
 /** One choice from a row that scrolls sideways on phones. */
-export function Chips({ label, options, value, onChange }: {
+export function Chips({ label, options, value, onChange, lead }: {
   label: string
   options: readonly string[]
   value: string
   onChange: (value: string) => void
+  /** Something that scrolls along before the choices, such as a shortcut. */
+  lead?: ReactNode
 }) {
   return (
     <div className="scroll-x flex gap-1.5 -mx-4 px-4" role="group" aria-label={label}>
+      {lead}
       {options.map((o) => (
         <button
           key={o}

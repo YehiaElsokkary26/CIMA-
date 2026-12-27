@@ -61,7 +61,10 @@ export const createFilmSchema = z.object({
   rights,
   description:  shortText(2000).optional(),
   genre:        tagList.default([]),
-  runtime:      z.number().int().positive().max(600).optional(),
+  runtime:      z.number().int()
+    .positive('Runtime is in whole minutes. Leave it blank if the film is under a minute.')
+    .max(600, 'Runtime can be up to 600 minutes.')
+    .optional(),
   year:         z.number().int().min(1888).max(new Date().getFullYear() + 1).optional(),
   thumbnailUrl: httpUrl.optional(),
   // A release is a film, a trailer, or both.
@@ -73,6 +76,11 @@ export const createFilmSchema = z.object({
   aspectRatio:  z.enum(['16:9', '4:5', '2:3']).optional(),
   uploaderRole: shortText(100).optional(),
 }).refine((f) => f.videoUrl || f.trailerUrl, { message: 'Add the film or a trailer.', path: ['videoUrl'] })
+
+export const boardSchema = z.object({
+  name:   z.string().trim().min(1, 'Give the board a name.').max(60, 'Keep the name to 60 characters.'),
+  filmId: z.string().uuid().optional(),
+})
 
 /** The three boxes at sign-up: all have to be ticked. */
 export const consentSchema = z.object({

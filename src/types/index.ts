@@ -143,3 +143,20 @@ export interface PaginatedResponse<T> {
   page: number
   pageSize: number
 }
+
+/** One of your boards in a list. */
+export interface BoardSummary {
+  id: string
+  name: string
+  films: number
+  /** Up to three posters from the board. */
+  covers: string[]
+  /** Whether it has the film that was asked about. */
+  has: boolean
+}
+
+export interface Board {
+  id: string
+  name: string
+  films: Film[]
+}

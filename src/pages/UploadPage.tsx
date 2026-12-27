@@ -7,7 +7,9 @@ import { CREW_ROLES } from '@/lib/crewRoles'
 import { artSeed, posterColors, weekNumber } from '@/lib/klaket'
 import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
-import { fileSize, tooBigMessage, uploadLimitMB } from '@/lib/storage'
+import { fileSize, uploadLimitMB } from '@/lib/storage'
+import { MAX_RUNTIME_MIN, runtimeMinutes } from '@/lib/runtime'
+import { useShrinkVideo } from '@/hooks/useShrinkVideo'
 import { LookFields, TrailerField } from '@/components/explore/ClipFields'
 import { Clap } from '@/components/klaket/primitives'
 import { FilmStill } from '@/components/klaket/FilmCards'
@@ -37,6 +39,8 @@ export default function UploadPage() {
   const currentYear = new Date().getFullYear()
   const yearValue = Number(year)
   const yearValid = /^\d{4}$/.test(year.trim()) && yearValue >= 1888 && yearValue <= currentYear
+  const minutes = runtimeMinutes(runtime)
+  const runtimeError = (minutes ?? 0) > MAX_RUNTIME_MIN ? `Runtime can be up to ${MAX_RUNTIME_MIN} minutes.` : undefined
   const yearError = !year.trim()
     ? 'Year is required.'
     : !/^\d{4}$/.test(year.trim())
@@ -61,27 +65,24 @@ export default function UploadPage() {
   const toggleGenre = (g: string) =>
     setGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]))
 
-  const fitsLimit = (f: File, bucket: string) => {
-    const problem = tooBigMessage(f, bucket)
-    if (problem) toast.error(problem)
-    return !problem
-  }
+  // A video over the limit is offered a shrink before it is taken.
+  const shrink = useShrinkVideo()
 
   const pickVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
-    if (!f) return
-    if (!fitsLimit(f, 'films')) {
-      e.target.value = ''
-      return
-    }
+    e.target.value = '' // so picking the same file again still counts
+    if (f) shrink.offer(f, 'films', takeVideo)
+  }
+
+  const takeVideo = (f: File) => {
     setVideoFile(f)
     // Fill in the runtime from the file if it wasn't typed in.
-    if (!runtime) {
+    if (!runtimeMinutes(runtime)) {
       const url = URL.createObjectURL(f)
       const probe = document.createElement('video')
       probe.preload = 'metadata'
       probe.onloadedmetadata = () => {
-        if (probe.duration && isFinite(probe.duration)) setRuntime(String(Math.max(1, Math.round(probe.duration / 60))))
+        if (probe.duration && isFinite(probe.duration)) setRuntime(String(runtimeMinutes(String(probe.duration / 60)) ?? 1))
         URL.revokeObjectURL(url)
       }
       probe.src = url
@@ -96,13 +97,13 @@ export default function UploadPage() {
     setThumbPreview(URL.createObjectURL(f))
   }
 
-  const pickTrailer = (f: File) => {
-    if (!fitsLimit(f, 'trailers')) return
-    if (trailerPreview) URL.revokeObjectURL(trailerPreview)
-    setTrailerFile(f)
-    setTrailerPreview(URL.createObjectURL(f))
-    setClipStart(0)
-  }
+  const pickTrailer = (file: File) =>
+    shrink.offer(file, 'trailers', (f) => {
+      if (trailerPreview) URL.revokeObjectURL(trailerPreview)
+      setTrailerFile(f)
+      setTrailerPreview(URL.createObjectURL(f))
+      setClipStart(0)
+    })
 
   const removeTrailer = () => {
     if (trailerPreview) URL.revokeObjectURL(trailerPreview)
@@ -122,7 +123,7 @@ export default function UploadPage() {
         rights,
         description,
         genre: genres,
-        runtime: runtime ? parseInt(runtime, 10) : undefined,
+        runtime: minutes,
         year: yearValue,
         uploaderId: user.id,
         uploaderRole: uploaderRole || undefined,
@@ -140,7 +141,7 @@ export default function UploadPage() {
 
   const hasCut = releaseAs === 'film' ? !!videoFile : trailerOnly ? !!trailerFile : false
   const canNext =
-    step === 0 ? !!title.trim() && !!logline.trim() && genres.length > 0 && yearValid : step === 1 ? hasCut : true
+    step === 0 ? !!title.trim() && !!logline.trim() && genres.length > 0 && yearValid && !runtimeError : step === 1 ? hasCut : true
   const blocker =
     step === 0
       ? !title.trim()
@@ -149,7 +150,7 @@ export default function UploadPage() {
           ? 'Add a logline to continue.'
           : genres.length === 0
             ? 'Pick at least one scene.'
-            : yearError ?? ''
+            : yearError ?? runtimeError ?? ''
       : !releaseAs
         ? 'Choose what you’re releasing.'
         : trailerOnly
@@ -201,7 +202,7 @@ export default function UploadPage() {
           <Clap variant="fixed" className="h-4 -rotate-2 origin-bottom-left border-b-[1.5px] border-k-ink" />
           <div className="grid grid-cols-3 border-b-[1.5px] border-k-paper">
             <div className="slate-cell border-e-[1.5px] border-k-paper">Scene<b className="text-k-mustard">{genres[0] ?? '—'}</b></div>
-            <div className="slate-cell border-e-[1.5px] border-k-paper">Length<b className="text-k-mustard">{runtime ? `${runtime} min` : '—'}</b></div>
+            <div className="slate-cell border-e-[1.5px] border-k-paper">Length<b className="text-k-mustard">{minutes ? `${minutes} min` : '—'}</b></div>
             <div className="slate-cell">Roll<b className="text-k-mustard">{user?.school ?? year}</b></div>
           </div>
           <div className="px-3 py-2.5">
@@ -321,7 +322,7 @@ export default function UploadPage() {
             >
               <Clapperboard size={28} aria-hidden="true" />
               <b className="text-[15px]">{videoFile ? 'Replace video file' : 'Choose a video file'}</b>
-              <span className="k-label text-[13px] text-muted-foreground">MP4, MOV or WebM · up to {uploadLimitMB('films')} MB</span>
+              <span className="k-label text-[13px] text-muted-foreground">MP4, MOV or WebM · over {uploadLimitMB('films')} MB we can shrink it</span>
               <input id="video-file" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" onChange={pickVideo} className="sr-only" />
             </label>}
             {releaseAs === 'film' && videoFile && (
@@ -330,7 +331,7 @@ export default function UploadPage() {
                   <b className="text-[14px] block truncate">{videoFile.name}</b>
                   <span className="k-label text-[13px] text-muted-foreground">
                     {fileSize(videoFile.size)}
-                    {runtime ? ` · ${runtime} min` : ''}
+                    {minutes ? ` · ${minutes} min` : ''}
                   </span>
                 </div>
                 <span className="k-label text-[13px] font-semibold text-secondary dark:text-k-mustard shrink-0">✓ Ready</span>
@@ -395,7 +396,7 @@ export default function UploadPage() {
                   {genres.join(' · ')}
                   <br />
                   {uploaderRole || 'Dir.'} {user?.name}
-                  {runtime ? ` · ${runtime} min` : ''} · {year}
+                  {minutes ? ` · ${minutes} min` : ''} · {year}
                 </span>
               </div>
             </section>
@@ -456,6 +457,7 @@ export default function UploadPage() {
           )}
         </div>
       </div>
+      {shrink.dialog}
     </div>
   )
 }

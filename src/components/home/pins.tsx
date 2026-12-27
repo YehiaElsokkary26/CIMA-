@@ -1,12 +1,9 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bookmark, Play } from 'lucide-react'
-import { useToggleSave } from '@/hooks/useFilms'
-import { useAccountGate } from '@/hooks/useAccountGate'
+import { useSaveButton } from '@/hooks/useSaveButton'
 import { getWeekCountdown } from '@/lib/votingUtils'
 import { cn, plural } from '@/lib/utils'
 import { pinShape } from '@/lib/wall'
-import { toast } from '@/store/toastStore'
 import type { Film } from '@/types'
 import { FilmStill, TrailerTag } from '@/components/klaket/FilmCards'
 import { timeLeft, type FestivalEvent } from '@/lib/events'
@@ -36,28 +33,16 @@ export function FilmPin({ film, saved, highlighted = false }: { film: Film; save
 }
 
 function SaveButton({ film, saved }: { film: Film; saved: boolean }) {
-  const toggle = useToggleSave(film.id)
-  // Show the tap straight away; the saved list catches up.
-  const [wanted, setWanted] = useState<boolean | null>(null)
-  const on = wanted ?? saved
-  const signedIn = useAccountGate()
-
-  const save = () => {
-    if (!signedIn()) return
-    setWanted(!on)
-    toggle.mutate(!on, {
-      onSuccess: () => toast.success(!on ? 'Saved to your profile.' : 'Removed from saved.'),
-      onError: () => setWanted(on),
-    })
-  }
+  const { on, press, busy, sheet } = useSaveButton(film, saved)
 
   return (
+    <>
     <button
       type="button"
-      onClick={save}
-      disabled={toggle.isPending}
+      onClick={press}
+      disabled={busy}
       aria-pressed={on}
-      aria-label={on ? `Remove ${film.title} from saved` : `Save ${film.title}`}
+      aria-label={on ? `${film.title} is saved. Choose boards` : `Save ${film.title}`}
       className={cn(
         'press absolute top-1.5 end-1.5 w-11 h-11 flex items-center justify-center border-[1.5px] border-k-ink',
         on ? 'bg-k-mustard text-k-ink' : 'bg-k-paper text-k-ink hover:bg-k-mustard',
@@ -65,6 +50,8 @@ function SaveButton({ film, saved }: { film: Film; saved: boolean }) {
     >
       <Bookmark size={18} fill={on ? 'currentColor' : 'none'} aria-hidden="true" />
     </button>
+    {sheet}
+    </>
   )
 }
 

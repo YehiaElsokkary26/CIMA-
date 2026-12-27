@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, Film as FilmIcon, Search } from 'lucide-react'
+import { AlertCircle, Bookmark, Film as FilmIcon, Search } from 'lucide-react'
 import { useFeaturedFilm, useFilms, useMyVoteThisWeek, useSavedFilms } from '@/hooks/useFilms'
 import { useDebounced } from '@/hooks/useDebounced'
 import { useEvents } from '@/hooks/useEvents'
-import { useRecommendations } from '@/hooks/useRecommendations'
 import { plural } from '@/lib/utils'
 import { pinShape } from '@/lib/wall'
 import { useAuthStore } from '@/store/authStore'
@@ -17,8 +16,10 @@ import { FestivalPin, FilmPin, PinSkeleton, VotePin, WinnerPin } from '@/compone
 import EmptyState from '@/components/ui/EmptyState'
 import Button from '@/components/ui/Button'
 
-const ALL = 'All'
+/** The wall in its ranked order: yours when signed in, everyone’s likes when not. */
 const FOR_YOU = 'For you'
+const POPULAR = 'Popular'
+const NEWEST = 'New'
 /** Picture plus the two lines under it. */
 const TEXT_HEIGHT = 0.3
 
@@ -33,9 +34,12 @@ export default function HomePage() {
   const routeState = location.state as { publishedFilmId?: unknown } | null
   const publishedFilmId = typeof routeState?.publishedFilmId === 'string' ? routeState.publishedFilmId : undefined
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
-  const [filter, setFilter] = useState(ALL)
+  const [picked, setFilter] = useState<string | null>(null)
+  const ranked = user ? FOR_YOU : POPULAR
+  // Signing in or out swaps the first chip, so an old pick of it means the new one.
+  const filter = picked === null || picked === FOR_YOU || picked === POPULAR ? ranked : picked
 
-  const { data: recentFilms, isPending: isLoading, isError, refetch } = useFilms({ limit: 100 })
+  const { data: rankedFilms, isPending: isLoading, isError, refetch } = useFilms({ limit: 100, sort: 'foryou' })
   const { data: ballot } = useFilms({ week: 'current', sort: 'votes' })
   const { data: featured } = useFeaturedFilm()
   const { data: myVote } = useMyVoteThisWeek()
@@ -49,8 +53,7 @@ export default function HomePage() {
   const search = useFilms({ q: searchTerm, limit: 60 }, { enabled: !!searchTerm })
   const searching = !!searchQuery.trim() && (searchTerm !== searchQuery.trim() || search.isPending)
 
-  const allFilms: Film[] = useMemo(() => recentFilms ?? [], [recentFilms])
-  const recommendations = useRecommendations(user, allFilms, 40, myVote?.filmId)
+  const allFilms: Film[] = useMemo(() => rankedFilms ?? [], [rankedFilms])
   const genres = useMemo(() => {
     const count = new Map<string, number>()
     allFilms.forEach((f) => f.genre.forEach((g) => count.set(g, (count.get(g) ?? 0) + 1)))
@@ -82,9 +85,9 @@ export default function HomePage() {
   // After publishing, scroll to the new film on the wall and ring it for a moment.
   useEffect(() => {
     if (!publishedFilmId) return
-    if (searchQuery || filter !== ALL) {
+    if (searchQuery || filter !== ranked) {
       clearSearch()
-      setFilter(ALL)
+      setFilter(null)
       return
     }
     if (!allFilms.some((f) => f.id === publishedFilmId)) return
@@ -94,7 +97,7 @@ export default function HomePage() {
       navigate(location.pathname, { replace: true, state: null })
     })
     return () => cancelAnimationFrame(frame)
-  }, [publishedFilmId, allFilms, searchQuery, filter, clearSearch, navigate, location.pathname])
+  }, [publishedFilmId, allFilms, searchQuery, filter, ranked, clearSearch, navigate, location.pathname])
 
   useEffect(() => {
     if (!highlightedId) return
@@ -173,31 +176,44 @@ export default function HomePage() {
     )
   }
 
-  const shown = filter === ALL
+  const shown = filter === ranked
     ? allFilms.filter((f) => f.id !== featured?.id)
-    : filter === FOR_YOU
-      ? recommendations.films
+    : filter === NEWEST
+      ? [...allFilms].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       : allFilms.filter((f) => f.genre.includes(filter))
   const pins = shown.map(filmPin)
-  if (filter === ALL) {
-    if (featured) pins.unshift({ key: 'winner', height: 2.1, node: <WinnerPin film={featured} /> })
-    if (festival) pins.unshift({ key: 'festival', height: 0.9, node: <FestivalPin event={festival} /> })
-    pins.splice(festival ? 2 : 1, 0, {
+  if (filter === ranked) {
+    // The films that suit you come first; the week's cards sit just under them.
+    const cards: Pin[] = []
+    if (festival) cards.push({ key: 'festival', height: 0.9, node: <FestivalPin event={festival} /> })
+    if (featured) cards.push({ key: 'winner', height: 2.1, node: <WinnerPin film={featured} /> })
+    cards.push({
       key: 'vote',
       height: 1.9,
       node: <VotePin films={ballot ?? []} voted={!!myVote?.filmId} votedFor={ballot?.find((f) => f.id === myVote?.filmId)?.title} />,
     })
+    pins.splice(2, 0, ...cards)
   }
 
   return (
     <div className="min-h-full">
       <h1 className="sr-only">Home</h1>
       <div className="max-w-7xl mx-auto px-3 sm:px-4 pt-1 lg:pt-6 pb-4 flex flex-col gap-3">
-        <Chips label="What to show" options={[ALL, ...(user ? [FOR_YOU] : []), ...genres]} value={filter} onChange={setFilter} />
+        <Chips
+          label="What to show"
+          options={[ranked, NEWEST, ...genres]}
+          value={filter}
+          onChange={setFilter}
+          lead={user && (
+            <Link to="/profile/me?tab=saved" className="shrink-0 inline-flex items-center gap-1.5 k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground bg-k-mustard text-k-ink press">
+              <Bookmark size={15} aria-hidden="true" /> Saved
+            </Link>
+          )}
+        />
         {filter === FOR_YOU && (
           <p className="text-[13px] text-muted-foreground">
-            {recommendations.reason}
-            {!recommendations.hasPreferences && (
+            Ordered by what you make, save, vote for and rate, then by what others like.
+            {!user?.favoriteGenres?.length && (
               <> · <Link to="/profile/me/edit" className="underline underline-offset-4 py-3.5">Pick your favourite scenes</Link></>
             )}
           </p>
@@ -207,7 +223,7 @@ export default function HomePage() {
         ) : pins.length ? (
           <PinWall pins={pins} />
         ) : (
-          <EmptyState icon={FilmIcon} title="Nothing here yet" subtitle="Films you might like show up here as more are released." />
+          <EmptyState icon={FilmIcon} title="Nothing here yet" subtitle="Films show up here as more are released." />
         )}
       </div>
     </div>

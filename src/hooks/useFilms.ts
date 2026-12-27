@@ -291,6 +291,8 @@ export function useToggleSave(filmId: string) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['film', filmId] })
       qc.invalidateQueries({ queryKey: ['films', 'saved'] })
+      // Unsaving also takes the film off your boards.
+      qc.invalidateQueries({ queryKey: ['boards'] })
     },
   })
 }

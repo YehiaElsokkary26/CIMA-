@@ -3,7 +3,7 @@ import { useAuthStore } from '@/store/authStore'
 import { toast } from '@/store/toastStore'
 import type { ReportReason, ReportTarget } from './reportReasons'
 import type { FestivalEvent, FestivalEventDetail } from './events'
-import type { Film, PastWinner, User, Review, CimaRequest, CimaMember, SentCimaRequest, Notification } from '@/types'
+import type { Film, PastWinner, User, Review, CimaRequest, CimaMember, SentCimaRequest, Notification, Board, BoardSummary } from '@/types'
 
 const api = axios.create({
   baseURL: '/api',
@@ -55,7 +55,7 @@ api.interceptors.response.use(
 /** Server-side filters and paging for GET /films (a page shorter than `limit` is the last). */
 export interface FilmListParams {
   genre?: string
-  sort?: 'newest' | 'top' | 'discussed' | 'votes' | 'mix'
+  sort?: 'newest' | 'top' | 'discussed' | 'votes' | 'mix' | 'foryou'
   q?: string
   week?: 'current'
   look?: string
@@ -94,6 +94,16 @@ export const filmsApi = {
   reviews: (id: string) => api.get<Review[]>(`/films/${id}/reviews`),
   addReview: (id: string, data: { rating?: number; body: string }) =>
     api.post<Review>(`/films/${id}/review`, data),
+}
+
+// ---- Boards (your own named collections of saved films) -------------------
+export const boardsApi = {
+  mine: (filmId?: string) => api.get<BoardSummary[]>('/boards', { params: filmId ? { filmId } : undefined }),
+  get: (id: string) => api.get<Board>(`/boards/${id}`),
+  create: (name: string, filmId?: string) => api.post<{ id: string; name: string }>('/boards', { name, filmId }),
+  remove: (id: string) => api.delete<{ ok: true }>(`/boards/${id}`),
+  addFilm: (id: string, filmId: string) => api.put(`/boards/${id}/films/${filmId}`),
+  removeFilm: (id: string, filmId: string) => api.delete(`/boards/${id}/films/${filmId}`),
 }
 
 // ---- Users ------------------------------------------------------------------
