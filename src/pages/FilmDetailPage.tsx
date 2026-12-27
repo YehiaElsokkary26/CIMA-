@@ -231,7 +231,7 @@ export default function FilmDetailPage() {
                     <Play size={26} fill="#15120E" stroke="#15120E" className="ms-1" aria-hidden="true" />
                   </button>
                 ) : (
-                  <span className="absolute left-3 bottom-3 px-2 py-1 bg-k-ink text-k-paper k-label text-[13px] font-semibold">No video yet</span>
+                  <span className="absolute left-3 bottom-3 px-2 py-1 bg-k-ink text-k-paper k-label text-[13px] font-semibold rounded-md">No video yet</span>
                 )}
               </>
             )}
