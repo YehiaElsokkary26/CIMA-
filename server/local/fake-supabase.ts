@@ -122,9 +122,9 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 
 function page(res: http.ServerResponse, title: string, body: string) {
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
-  res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title>
-<style>body{font:16px/1.5 system-ui;background:#f2e8d3;color:#17130f;max-width:460px;margin:40px auto;padding:0 16px}article,form{display:grid;gap:10px;border:1.5px solid;padding:14px;margin:14px 0;background:#fff8ea}label{display:grid;gap:4px}input,button,.go{font:inherit;padding:10px;border:1.5px solid #17130f}button,.go{background:#17130f;color:#f2e8d3;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}</style>
-<h1>${title}</h1>${body}</html>`)
+  res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${title}</title><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400..800&display=swap" rel="stylesheet">
+<style>body{font:16px/1.5 Outfit,system-ui,sans-serif;background:#f2e8d3;color:#17130f;max-width:460px;margin:40px auto;padding:0 16px}article,form{display:grid;gap:10px;border:1.5px solid;border-radius:16px;padding:14px;margin:14px 0;background:#fff8ea}label{display:grid;gap:4px}input,button,.go{font:inherit;border-radius:12px;padding:12px;border:1.5px solid #17130f}button,.go{background:#17130f;color:#f2e8d3;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}.test{background:#f0b51e;border-radius:12px;padding:8px 12px;font-weight:700}a{color:inherit}</style>
+<p class="test">Test copy on this computer. Not your real app.</p><h1>${title}</h1>${body}</html>`)
 }
 
 // ---- server -------------------------------------------------------------------
@@ -156,6 +156,9 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
     mails.length = Math.min(mails.length, 50)
     console.log(`[fake-supabase] ${type} email for ${user.email}: open http://127.0.0.1:${opts.port}/inbox`)
   }
+
+  // The same rule to switch on in Supabase: 8 characters, letters and digits.
+  const weak = (p: unknown) => String(p).length < 8 || !/[a-z]/i.test(String(p)) || !/[0-9]/.test(String(p))
 
   const redirectTo = (res: http.ServerResponse, to: string, hash: Record<string, string>) => {
     res.writeHead(303, { Location: `${to.split('#')[0]}#${new URLSearchParams(hash)}` })
@@ -254,7 +257,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
     if (route === '/signup' && req.method === 'POST') {
       const body = await json()
       if (!body.email || !body.password) return authError(res, 400, 'validation_failed', 'Email and password are required')
-      if (String(body.password).length < 6) return authError(res, 422, 'weak_password', 'Password should be at least 6 characters.')
+      if (weak(body.password)) return authError(res, 422, 'weak_password', 'Password should be at least 8 characters, with a letter and a number.')
       const existing = await db.query('SELECT id, email, raw_user_meta_data, email_confirmed_at, created_at FROM auth.users WHERE email = lower($1)', [body.email])
       // Like Supabase with confirmations on: an existing address gets a user with no identities.
       if (existing.rows[0]?.email_confirmed_at) return send(res, 200, { ...toUser(existing.rows[0]), identities: [] })
@@ -299,7 +302,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
       if (req.method === 'PUT') {
         const body = await json()
         if (body.password !== undefined) {
-          if (String(body.password).length < 6) return authError(res, 422, 'weak_password', 'Password should be at least 6 characters.')
+          if (weak(body.password)) return authError(res, 422, 'weak_password', 'Password should be at least 8 characters, with a letter and a number.')
           if (checkPassword(String(body.password), passwords[id!] ?? hashPassword(crypto.randomUUID()))) {
             return authError(res, 422, 'same_password', 'New password should be different from the old password.')
           }
@@ -337,7 +340,7 @@ export function startFakeSupabase(opts: FakeSupabaseOptions): Promise<http.Serve
       if (url.searchParams.get('provider') !== 'google') return authError(res, 400, 'validation_failed', 'Unsupported provider: provider is not enabled')
       const to = escapeHtml(safeRedirect(url.searchParams.get('redirect_to')))
       return page(res, 'Pretend Google sign-in', `
-        <p>This is the test copy on your computer. Google isn’t involved, so any email works. Don’t type a real password anywhere here.</p>
+        <p>This page stands in for Google so sign-in can be tested offline. Your real app shows Google’s own button. Don’t type a real password here.</p>
         <form action="/auth/v1/local-google" method="get">
           <input type="hidden" name="redirect_to" value="${to}">
           <label>Email <input name="email" type="email" required value="test.google@example.com"></label>
