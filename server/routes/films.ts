@@ -81,11 +81,11 @@ router.get('/saved', authMiddleware, async (req: AuthRequest, res: Response, nex
 })
 
 // ---- GET /api/films ---------------------------------------------------------
-// Query: genre, sort (newest | top | discussed | votes | mix), q (search),
+// Query: genre, sort (newest | top | discussed | votes | mix | foryou), q (search),
 // week=current (this week's ballot), look (a look tag), trailer=1 (only films
 // with one), seed (keeps a 'mix' in the same order from page to page), limit (1-100, default 100), offset.
 // Always a plain array; a page shorter than `limit` is the last one.
-const SORTS: FilmSort[] = ['newest', 'top', 'discussed', 'votes', 'mix']
+const SORTS: FilmSort[] = ['newest', 'top', 'discussed', 'votes', 'mix', 'foryou']
 router.get('/', optionalAuth, async (req: AuthRequest, res: Response, next: NextFunction) => {
   const str = (k: string, max: number) => (typeof req.query[k] === 'string' ? (req.query[k] as string).trim().slice(0, max) : '')
   const num = (k: string) => {

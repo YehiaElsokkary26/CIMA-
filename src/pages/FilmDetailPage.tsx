@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, Film as FilmIcon, Flag, Loader2, MessageSquare, Pencil, Play, Share2, Trash2 } from 'lucide-react'
 import {
   useAddReview, useDeleteFilm, useDeleteReview, useFilm, useFilmReviews, useMyVoteThisWeek,
-  useRateFilm, useToggleSave, useUpdateReview, useVoteFilm,
+  useRateFilm, useUpdateReview, useVoteFilm,
 } from '@/hooks/useFilms'
 import { useAcceptCimaRequest, useCrewStatus, useSendCimaRequest } from '@/hooks/useCima'
 import { playbackFor, rollFor, splitTimecodedNote, timecode } from '@/lib/klaket'
@@ -11,6 +11,7 @@ import { getCurrentWeekKey } from '@/lib/votingUtils'
 import { formatTimeAgo, isNotFound, plural } from '@/lib/utils'
 import { useAuthStore } from '@/store/authStore'
 import { useAccountGate } from '@/hooks/useAccountGate'
+import { useSaveButton } from '@/hooks/useSaveButton'
 import { toast } from '@/store/toastStore'
 import { FilmStill, TrailerTag } from '@/components/klaket/FilmCards'
 import { Clap, SectionHeader, Slate } from '@/components/klaket/primitives'
@@ -40,7 +41,7 @@ export default function FilmDetailPage() {
   const { data: myVote, isLoading: checkingVote } = useMyVoteThisWeek()
   const vote = useVoteFilm()
   const rate = useRateFilm(id)
-  const toggleSave = useToggleSave(id)
+  const saveButton = useSaveButton({ id, title: film?.title ?? '' }, !!film?.isSaved)
   const acceptCrew = useAcceptCimaRequest()
   const crew = useCrewStatus(film?.uploader?.id, user?.id)
   const deleteFilm = useDeleteFilm(id)
@@ -285,20 +286,15 @@ export default function FilmDetailPage() {
                 </Button>
               )}
               <Button
-                variant={film.isSaved ? 'accent' : 'outline'}
+                variant={saveButton.on ? 'accent' : 'outline'}
                 className="flex-1"
-                aria-pressed={!!film.isSaved}
-                disabled={toggleSave.isPending}
-                onClick={() => {
-                  if (!signedIn()) return
-                  const next = !film.isSaved
-                  toggleSave.mutate(next, {
-                    onSuccess: () => toast.success(next ? 'Saved to your watchlist.' : 'Removed from your watchlist.'),
-                  })
-                }}
+                aria-pressed={saveButton.on}
+                disabled={saveButton.busy}
+                onClick={saveButton.press}
               >
-                {film.isSaved ? 'Saved ✓' : 'Save'}
+                {saveButton.on ? 'Saved ✓' : 'Save'}
               </Button>
+              {saveButton.sheet}
             </div>
             {user && !isOwn && (
               <button

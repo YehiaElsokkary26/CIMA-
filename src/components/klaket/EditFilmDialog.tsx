@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Loader2, X } from 'lucide-react'
 import { GENRES, cn } from '@/lib/utils'
 import { useUpdateFilm } from '@/hooks/useFilms'
-import { tooBigMessage } from '@/lib/storage'
+import { useShrinkVideo } from '@/hooks/useShrinkVideo'
 import { LookFields, TrailerField } from '@/components/explore/ClipFields'
 import { toast } from '@/store/toastStore'
 import type { Film } from '@/types'
@@ -40,21 +40,15 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
   useEffect(() => () => {
     if (trailerSrc?.startsWith('blob:')) URL.revokeObjectURL(trailerSrc)
   }, [trailerSrc])
-  const pickTrailer = (file: File) => {
-    const problem = tooBigMessage(file, 'trailers')
-    if (problem) {
-      toast.error(problem)
-      return
-    }
-    setTrailerFile(file)
-    setTrailerSrc(URL.createObjectURL(file))
-    setClipStart(0)
-  }
-  const pickFilm = (file: File) => {
-    const problem = tooBigMessage(file, 'films')
-    if (problem) toast.error(problem)
-    else setVideoFile(file)
-  }
+  // A video over the limit is offered a shrink before it is taken.
+  const shrink = useShrinkVideo()
+  const pickTrailer = (picked: File) =>
+    shrink.offer(picked, 'trailers', (file) => {
+      setTrailerFile(file)
+      setTrailerSrc(URL.createObjectURL(file))
+      setClipStart(0)
+    })
+  const pickFilm = (file: File) => shrink.offer(file, 'films', setVideoFile)
   const removeTrailer = () => {
     setTrailerFile(null)
     setTrailerSrc(null)
@@ -217,6 +211,7 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
           </button>
         </div>
       </form>
+      {shrink.dialog}
     </div>
   )
 }

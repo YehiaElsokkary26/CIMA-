@@ -10,6 +10,7 @@ import { pool } from './db'
 import { errorHandler } from './lib/errors'
 import { securityHeaders, serveWeb } from './lib/web'
 
+import boardsRoutes        from './routes/boards'
 import filmsRoutes         from './routes/films'
 import usersRoutes         from './routes/users'
 import cimaRoutes          from './routes/cima'
@@ -74,6 +75,7 @@ export function createApp({ webDir }: { webDir?: string } = {}) {
   app.use(express.json({ limit: '1mb' }))
 
   // ---- Routes ---------------------------------------------------------------
+  app.use('/api/boards',        boardsRoutes)
   app.use('/api/films',         filmsRoutes)
   app.use('/api/users',         usersRoutes)
   app.use('/api/cima',          cimaRoutes)

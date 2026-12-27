@@ -30,13 +30,6 @@ export function fileSize(bytes: number): string {
   return bytes >= 1024 * MB ? `${(bytes / (1024 * MB)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / MB))} MB`
 }
 
-/** Says "too big" when the file is picked, not after a long upload. */
-export function tooBigMessage(file: File, bucket: string): string | null {
-  const mb = uploadLimitMB(bucket)
-  if (file.size <= mb * MB) return null
-  return `That file is ${fileSize(file.size)}. The upload limit is ${mb} MB. Export a smaller version and try again.`
-}
-
 /** Storage keys must be plain ASCII: 'فيلم نهائي.mp4' becomes 'file.mp4', 'My Cut (v2).MOV' becomes 'My-Cut-v2.mov'. */
 export function safeStoragePath(path: string): string {
   const parts = path.split('/')

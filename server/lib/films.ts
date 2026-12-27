@@ -5,6 +5,7 @@
  */
 import { query } from '../db'
 import { notBlockedSql } from './moderation'
+import { POPULARITY_SQL, TASTE_CTE, tasteSql } from './ranking'
 
 /** Monday of the current voting week, in UTC (the same week the app shows). */
 export const VOTE_WEEK_SQL = `date_trunc('week', now() AT TIME ZONE 'UTC')::date`
@@ -80,13 +81,15 @@ export function mapFilm(f: any) {
   }
 }
 
-export type FilmSort = 'newest' | 'top' | 'discussed' | 'votes' | 'mix'
+export type FilmSort = 'newest' | 'top' | 'discussed' | 'votes' | 'mix' | 'foryou'
 
 export interface ListFilmsOptions {
   genre?: string
   sort?: FilmSort
   uploaderId?: string
   savedBy?: string
+  /** Only films on this board, newest addition first. The caller checks whose board it is. */
+  boardId?: string
   /** Who is looking: films are left out when either person blocked the other. */
   viewerId?: string
   /** Search title, logline, genre and filmmaker name. */
@@ -130,9 +133,15 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
   }
   const savedRef = opts.savedBy ? add(opts.savedBy) : ''
 
-  let sql = FILM_SELECT
+  // The wall and Explore lean towards what the person looking makes and likes.
+  const sort = savedRef || opts.boardId ? 'newest' : opts.sort ?? 'newest'
+  const me = opts.viewerId && (sort === 'foryou' || sort === 'mix') ? add(opts.viewerId) : ''
+  const taste = me ? tasteSql(me) : '0'
+
+  let sql = (me ? TASTE_CTE(me) : '') + FILM_SELECT
   // A watchlist: only films this person saved, most recently saved first.
   if (savedRef) sql += ` JOIN saved_films s ON s.film_id = f.id AND s.user_id = ${savedRef}`
+  if (opts.boardId) sql += ` JOIN board_films bf ON bf.film_id = f.id AND bf.board_id = ${add(opts.boardId)}`
   sql += ` WHERE ${where.join(' AND ')}`
 
   // f.id last keeps the order stable, so pages never repeat or skip a film.
@@ -142,18 +151,29 @@ export async function listFilms(opts: ListFilmsOptions = {}) {
     discussed: 'rating_count DESC, f.created_at DESC',
     votes:     'votes DESC, f.created_at DESC',
     mix:       '',
+    foryou:    '',
   }
-  // Explore's fair mix: mostly chance, with a lift for films that have a
-  // trailer, are new, or that few people have voted on or rated yet.
-  if (opts.sort === 'mix' && !savedRef) {
+  // Explore's mix: mostly chance, with a lift for films that have a trailer, are
+  // new, are still unseen, are well liked, or suit the person looking.
+  if (sort === 'mix') {
     order.mix = `(
         ('x' || substr(md5(f.id::text || ${add(opts.seed ?? '')}), 1, 8))::bit(32)::bigint / 4294967296.0
         + CASE WHEN f.trailer_url IS NOT NULL THEN 0.6 ELSE 0 END
         + 0.4 * exp(-GREATEST(0, now()::date - f.created_at::date) / 14.0)
         + 0.3 / (1 + COALESCE(r.rating_count, 0) + COALESCE(v.votes, 0))
+        + 1.5 * ${POPULARITY_SQL}
+        + ${taste}
       ) DESC`
   }
-  sql += savedRef ? ' ORDER BY s.created_at DESC' : ` ORDER BY ${order[opts.sort ?? 'newest'] || order.newest}`
+  // The wall: taste counts for most, then likes, then how new the film is.
+  if (sort === 'foryou') {
+    order.foryou = `(
+        3.0 * ${taste}
+        + 2.0 * ${POPULARITY_SQL}
+        + 0.5 * exp(-GREATEST(0, now()::date - f.created_at::date) / 14.0)
+      ) DESC, f.created_at DESC`
+  }
+  sql += savedRef ? ' ORDER BY s.created_at DESC' : opts.boardId ? ' ORDER BY bf.created_at DESC' : ` ORDER BY ${order[sort] || order.newest}`
   sql += ', f.id'
 
   const limit = Math.min(Math.max(1, Math.floor(opts.limit ?? MAX_PAGE)), MAX_PAGE)

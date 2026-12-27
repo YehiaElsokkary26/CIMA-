@@ -1,9 +1,7 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bookmark, Share2, Volume2, VolumeX } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useToggleSave } from '@/hooks/useFilms'
-import { useAccountGate } from '@/hooks/useAccountGate'
+import { useSaveButton } from '@/hooks/useSaveButton'
 import { toast } from '@/store/toastStore'
 import type { Film } from '@/types'
 import { TrailerTag } from '@/components/klaket/FilmCards'
@@ -58,21 +56,7 @@ export function ClipActions({ film, saved, hasSound, muted, onSound, className }
   onSound: () => void
   className?: string
 }) {
-  const toggle = useToggleSave(film.id)
-  // Show the tap straight away; the saved list catches up.
-  const [wanted, setWanted] = useState<boolean | null>(null)
-  const on = wanted ?? saved
-  const signedIn = useAccountGate()
-
-  const save = () => {
-    if (!signedIn()) return
-    const next = !on
-    setWanted(next)
-    toggle.mutate(next, {
-      onSuccess: () => toast.success(next ? 'Saved to your profile.' : 'Removed from saved.'),
-      onError: () => setWanted(!next),
-    })
-  }
+  const { on, press, busy, sheet } = useSaveButton(film, saved)
   const share = async () => {
     const url = `${window.location.origin}/film/${film.id}`
     try {
@@ -90,12 +74,13 @@ export function ClipActions({ film, saved, hasSound, muted, onSound, className }
           {muted ? <VolumeX size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
         </button>
       )}
-      <button type="button" onClick={save} disabled={toggle.isPending} aria-pressed={on} aria-label={on ? `Remove ${film.title} from saved` : `Save ${film.title}`} className={cn(SQUARE, on && 'bg-k-mustard text-k-ink hover:text-k-ink')}>
+      <button type="button" onClick={press} disabled={busy} aria-pressed={on} aria-label={on ? `${film.title} is saved. Choose boards` : `Save ${film.title}`} className={cn(SQUARE, on && 'bg-k-mustard text-k-ink hover:text-k-ink')}>
         <Bookmark size={20} fill={on ? 'currentColor' : 'none'} aria-hidden="true" />
       </button>
       <button type="button" onClick={share} aria-label={`Copy a link to ${film.title}`} className={SQUARE}>
         <Share2 size={19} aria-hidden="true" />
       </button>
+      {sheet}
     </div>
   )
 }

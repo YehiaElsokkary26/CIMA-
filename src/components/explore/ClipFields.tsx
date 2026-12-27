@@ -51,7 +51,7 @@ export function TrailerField({ src, clipStart, onClipStart, onPick, onRemove, di
     <div className="flex flex-col gap-2">
       <b className="text-[15px]">{label}</b>
       <p className="text-[13px] text-muted-foreground">
-        Explore plays {CLIP_SECONDS} seconds of it to other filmmakers. MP4, MOV or WebM, up to {uploadLimitMB('trailers')} MB.
+        Explore plays {CLIP_SECONDS} seconds of it to other filmmakers. MP4, MOV or WebM. Over {uploadLimitMB('trailers')} MB, we can shrink it.
       </p>
       {src && <ClipStartPicker key={src} src={src} start={clipStart} onStart={onClipStart} disabled={disabled} />}
       {locked ? (

@@ -20,6 +20,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ReportDialog from '@/components/klaket/ReportDialog'
 import CrewPanel from '@/components/profile/CrewPanel'
+import SavedPanel from '@/components/profile/SavedPanel'
 
 type Tab = 'Films' | 'Saved' | 'Crew'
 
@@ -333,20 +334,22 @@ export default function ProfilePage() {
               <FilmRows films={films} />
             )
           ) : tab === 'Saved' ? (
-            savedLoading ? (
-              <div className="flex flex-col gap-2" aria-hidden="true">
-                {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-16" />)}
-              </div>
-            ) : !savedFilms?.length ? (
-              <EmptyState
-                icon={Bookmark}
-                title="Nothing saved yet"
-                subtitle="Tap Save on a film to keep it here for later. Only you can see this list."
-                action={<Link to="/home" className="k-label text-[13px] font-semibold underline underline-offset-4 min-h-[44px] inline-flex items-center">Browse films →</Link>}
-              />
-            ) : (
-              <FilmRows films={savedFilms} />
-            )
+            <SavedPanel>
+              {savedLoading ? (
+                <div className="flex flex-col gap-2" aria-hidden="true">
+                  {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-16" />)}
+                </div>
+              ) : !savedFilms?.length ? (
+                <EmptyState
+                  icon={Bookmark}
+                  title="Nothing saved yet"
+                  subtitle="Tap Save on a film to keep it here for later. Only you can see this list."
+                  action={<Link to="/home" className="k-label text-[13px] font-semibold underline underline-offset-4 min-h-[44px] inline-flex items-center">Browse films →</Link>}
+                />
+              ) : (
+                <FilmRows films={savedFilms} />
+              )}
+            </SavedPanel>
           ) : !isOwn ? (
             <p className="text-[14px] text-muted-foreground py-6">Crew lists are private. Send a call sheet to work together.</p>
           ) : (
