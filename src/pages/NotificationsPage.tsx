@@ -40,7 +40,7 @@ export default function NotificationsPage() {
             type="button"
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))}
             aria-label="Back"
-            className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press"
+            className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press rounded-xl"
           >
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
@@ -50,7 +50,7 @@ export default function NotificationsPage() {
               type="button"
               onClick={() => markAll.mutate()}
               disabled={markAll.isPending}
-              className="k-label text-[13px] leading-tight font-semibold min-h-[44px] px-2.5 border-[1.5px] border-foreground hover:bg-foreground/5"
+              className="k-label text-[13px] leading-tight font-semibold min-h-[44px] px-2.5 border-[1.5px] border-foreground hover:bg-foreground/5 rounded-full"
             >
               Mark all read
             </button>
@@ -58,10 +58,10 @@ export default function NotificationsPage() {
         </header>
 
         {winner && (
-          <Link to="/reveal" className="press flex flex-col border-[1.5px] border-foreground bg-k-red text-k-paper">
+          <Link to="/reveal" className="press flex flex-col border-[1.5px] border-foreground bg-k-red text-k-paper rounded-2xl overflow-hidden">
             <Clap variant="live" className="h-2.5" />
             <div className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 p-2.5">
-              <FilmStill film={winner} className="h-[84px] border-[1.5px] border-k-ink" />
+              <FilmStill film={winner} className="h-[84px] border-[1.5px] border-k-ink rounded-2xl overflow-hidden" />
               <div className="flex flex-col justify-center gap-0.5 min-w-0">
                 <span className="k-label text-[13px] font-semibold">★ Week {weekNumber(previousWeekKey())} · Film of the week</span>
                 <b className="text-[17px] leading-tight">The envelope is ready. Watch the reveal.</b>
@@ -91,7 +91,7 @@ export default function NotificationsPage() {
                 return (
                   <li key={n.id}>
                     <Link to={k.href(n)} onClick={() => !n.read && markRead.mutate(n.id)} className="grid grid-cols-[40px_minmax(0,1fr)_10px] gap-3 items-start py-3 border-b border-rule hover:bg-foreground/5">
-                      <span className="w-10 h-10 flex items-center justify-center border-[1.5px] border-foreground" style={{ background: k.bg, color: k.fg }}>
+                      <span className="w-10 h-10 flex items-center justify-center border-[1.5px] border-foreground rounded-xl" style={{ background: k.bg, color: k.fg }}>
                         <Icon size={17} aria-hidden="true" />
                       </span>
                       <span className="flex flex-col gap-0.5 min-w-0">

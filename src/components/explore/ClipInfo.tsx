@@ -31,13 +31,13 @@ export function ClipInfo({ film, onLook, className }: { film: Film; onLook: (loo
       {!!film.looks?.length && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="More films that look like this">
           {film.looks.map((l) => (
-            <button key={l} type="button" onClick={() => onLook(l)} className="press min-h-[44px] px-2.5 border border-k-sand text-[13px] font-semibold hover:border-k-mustard hover:text-k-mustard">
+            <button key={l} type="button" onClick={() => onLook(l)} className="press min-h-[44px] px-2.5 border border-k-sand text-[13px] font-semibold hover:border-k-mustard hover:text-k-mustard rounded-full">
               {l}
             </button>
           ))}
         </div>
       )}
-      <Link to={`/film/${film.id}`} className="press flex items-center justify-between min-h-[48px] px-3.5 bg-k-red text-k-paper font-extrabold text-[15px] hover:brightness-110">
+      <Link to={`/film/${film.id}`} className="press flex items-center justify-between min-h-[48px] px-3.5 bg-k-red text-k-paper font-extrabold text-[15px] hover:brightness-110 rounded-xl">
         <span>{film.videoUrl ? 'Watch the film' : film.trailerOnly ? 'See the trailer' : 'See the film'}</span>
         <span aria-hidden="true">→</span>
       </Link>
@@ -45,7 +45,7 @@ export function ClipInfo({ film, onLook, className }: { film: Film; onLook: (loo
   )
 }
 
-const SQUARE = 'press w-12 h-12 flex items-center justify-center bg-k-ink border-[1.5px] border-k-paper text-k-paper hover:text-k-mustard'
+const SQUARE = 'press w-12 h-12 flex items-center justify-center bg-k-ink border-[1.5px] border-k-paper text-k-paper hover:text-k-mustard rounded-xl'
 
 /** Save, share and sound: square buttons over the clip. */
 export function ClipActions({ film, saved, hasSound, muted, onSound, className }: {

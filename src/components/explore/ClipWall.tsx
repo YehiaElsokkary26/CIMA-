@@ -35,7 +35,7 @@ export default function ClipWall({ films, onOpen }: { films: Film[]; onOpen: (id
             onMouseLeave={leave}
             onFocus={() => point(film.id)}
             onBlur={leave}
-            className="press group w-full text-start border-[1.5px] border-foreground bg-card flex flex-col"
+            className="press group w-full text-start border-[1.5px] border-foreground bg-card flex flex-col rounded-2xl overflow-hidden"
           >
             <span className="relative block w-full aspect-video border-b-[1.5px] border-foreground">
               <ClipMedia film={film} active={playing === film.id} fit="fill" className="absolute inset-0" />
@@ -109,7 +109,7 @@ export function ClipViewer({ films, filmId, savedIds, muted, onSound, onLook, on
   }, [next, prev, onMove, onClose])
 
   if (!film) return null
-  const square = 'press w-12 h-12 flex items-center justify-center border-[1.5px] border-k-paper hover:text-k-mustard disabled:opacity-40'
+  const square = 'press w-12 h-12 flex items-center justify-center border-[1.5px] border-k-paper hover:text-k-mustard disabled:opacity-40 rounded-xl'
   return (
     <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6" onClick={onClose}>
       <div
@@ -119,7 +119,7 @@ export function ClipViewer({ films, filmId, savedIds, muted, onSound, onLook, on
         aria-label={film.title}
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[1200px] h-[min(78vh,680px)] grid grid-cols-[minmax(0,1fr)_340px] border-[1.5px] border-k-paper bg-k-ink text-k-paper outline-none"
+        className="w-full max-w-[1200px] h-[min(78vh,680px)] grid grid-cols-[minmax(0,1fr)_340px] border-[1.5px] border-k-paper bg-k-ink text-k-paper outline-none rounded-2xl overflow-hidden"
       >
         <ClipMedia key={film.id} film={film} active muted={muted} controls onFail={() => setBroken((b) => [...b, film.id])} />
         <div className="border-s-[1.5px] border-k-paper flex flex-col min-h-0">

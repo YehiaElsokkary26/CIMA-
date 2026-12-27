@@ -18,7 +18,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     <button
       ref={ref}
       className={cn(
-        'press inline-flex items-center justify-center gap-2 rounded-none font-extrabold uppercase tracking-[0.01em]',
+        'press inline-flex items-center justify-center gap-2 rounded-xl font-extrabold uppercase tracking-[0.01em]',
         'transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none',
         variant === 'primary' && 'bg-k-red text-k-paper hover:brightness-110',
         variant === 'solid' && 'bg-solid text-solid-foreground hover:opacity-90',

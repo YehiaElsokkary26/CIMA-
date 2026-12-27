@@ -88,7 +88,7 @@ export default function LoginPage() {
               type="button"
               onClick={resend}
               disabled={resendConfirmation.isPending || !email}
-              className="press min-h-[44px] px-3 border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 disabled:opacity-60"
+              className="press min-h-[44px] px-3 border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 disabled:opacity-60 rounded-xl"
             >
               {resendConfirmation.isPending ? 'SENDING…' : 'RESEND CONFIRMATION EMAIL'}
             </button>
@@ -104,11 +104,11 @@ export default function LoginPage() {
         </Link>
 
         <div className="mt-3 flex flex-col">
-          <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground" />
+          <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground rounded-t-xl" />
           <button
             type="submit"
             disabled={login.isPending || !email || !password}
-            className="press flex justify-between items-center min-h-[52px] px-4 bg-solid text-solid-foreground font-black text-[16px] disabled:opacity-60"
+            className="press flex justify-between items-center min-h-[52px] px-4 bg-solid text-solid-foreground font-black text-[16px] disabled:opacity-60 rounded-b-xl"
             style={{ fontStretch: '115%' }}
           >
             <span>{login.isPending ? 'SIGNING IN…' : 'SIGN IN'}</span>

@@ -21,7 +21,7 @@ export function NotificationSkeleton() {
 /** Matches a call sheet card */
 export function CallSheetSkeleton() {
   return (
-    <div className="border-[1.5px] border-rule" aria-hidden="true">
+    <div className="border-[1.5px] border-rule rounded-2xl overflow-hidden" aria-hidden="true">
       <div className="skeleton h-9" />
       <div className="p-3 space-y-2">
         <div className="skeleton h-4 w-2/3" />

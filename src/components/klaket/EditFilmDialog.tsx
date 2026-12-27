@@ -111,12 +111,12 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
         onClick={(e) => e.stopPropagation()}
         onSubmit={save}
         noValidate
-        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto border-[1.5px] border-foreground bg-background"
+        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto border-[1.5px] border-foreground bg-background rounded-2xl"
       >
         <div className="clap h-3" aria-hidden="true" />
         <div className="flex items-center justify-between px-4 pt-3">
           <h2 id={`${id}-title`} className="k-display text-[24px]">EDIT DETAILS</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press">
+          <button type="button" onClick={onClose} aria-label="Close" className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press rounded-xl">
             <X size={18} aria-hidden="true" />
           </button>
         </div>
@@ -142,7 +142,7 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggleGenre(g)}
-                    className={cn('press min-h-[44px] px-2.5 border-[1.5px] border-foreground k-label text-[13px] font-semibold', on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
+                    className={cn('press min-h-[44px] px-2.5 border-[1.5px] border-foreground k-label text-[13px] font-semibold rounded-full', on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5')}
                   >
                     {g}
                   </button>
@@ -162,7 +162,7 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
                 <p className="text-[13px] text-muted-foreground">
                   Once, when you’re ready. Saves and notes stay, and it doesn’t enter a second vote.
                 </p>
-                <label className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot">
+                <label className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot rounded-full">
                   {videoFile ? 'Change film file' : 'Choose the film file'}
                   <input
                     type="file"
@@ -205,7 +205,7 @@ export default function EditFilmDialog({ film, onClose }: { film: Film; onClose:
           <button type="button" onClick={onClose} disabled={update.isPending} className="min-h-[50px] font-extrabold text-[13px] border-e-[1.5px] border-foreground hover:bg-foreground/5">
             CANCEL
           </button>
-          <button type="submit" disabled={update.isPending} className="min-h-[50px] font-extrabold text-[13px] bg-solid text-solid-foreground disabled:opacity-60 flex items-center justify-center gap-2">
+          <button type="submit" disabled={update.isPending} className="min-h-[50px] font-extrabold text-[13px] bg-solid text-solid-foreground disabled:opacity-60 flex items-center justify-center gap-2 rounded-xl">
             {update.isPending && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
             {update.isPending && (videoFile || trailerFile) ? `SENDING · ${Math.round(sent * 100)}%` : 'SAVE'}
           </button>

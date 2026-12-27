@@ -98,7 +98,7 @@ export default function PeopleDirectory() {
                   <Link
                     key={p.id}
                     to={`/profile/${p.id}`}
-                    className="press shrink-0 w-40 border-[1.5px] border-foreground bg-k-teal text-k-paper p-2.5 flex flex-col gap-1.5"
+                    className="press shrink-0 w-40 border-[1.5px] border-foreground bg-k-teal text-k-paper p-2.5 flex flex-col gap-1.5 rounded-2xl overflow-hidden"
                   >
                     <Avatar name={p.name} src={p.avatarUrl} size="md" className="border-k-paper" />
                     <b className="text-[13.5px] leading-tight truncate">{p.name}</b>
@@ -111,7 +111,7 @@ export default function PeopleDirectory() {
 
           <ul className="grid gap-3 sm:grid-cols-2">
             {peopleResults.map((p) => (
-              <li key={p.id} className="border-[1.5px] border-foreground bg-card flex flex-col">
+              <li key={p.id} className="border-[1.5px] border-foreground bg-card flex flex-col rounded-2xl overflow-hidden">
                 <div className="flex items-start gap-3 p-3">
                   <Link to={`/profile/${p.id}`} aria-label={`${p.name}’s profile`}>
                     <Avatar name={p.name} src={p.avatarUrl} size="lg" />
@@ -133,7 +133,7 @@ export default function PeopleDirectory() {
                   type="button"
                   onClick={() => ask(p)}
                   disabled={!canAsk(p)}
-                  className="press min-h-[46px] border-t-[1.5px] border-foreground font-extrabold text-[13px] bg-k-red text-k-paper disabled:bg-k-teal hover:brightness-110"
+                  className="press min-h-[46px] border-t-[1.5px] border-foreground font-extrabold text-[13px] bg-k-red text-k-paper disabled:bg-k-teal hover:brightness-110 rounded-xl"
                 >
                   {crewLabel(p)}
                 </button>

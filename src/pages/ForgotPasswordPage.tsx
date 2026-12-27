@@ -49,11 +49,11 @@ export default function ForgotPasswordPage() {
             <button
               type="button"
               onClick={() => setSentTo(null)}
-              className="press min-h-[48px] border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5"
+              className="press min-h-[48px] border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 rounded-xl"
             >
               SEND AGAIN
             </button>
-            <Link to="/login" state={{ email: sentTo }} className="press min-h-[48px] flex items-center justify-center bg-solid text-solid-foreground font-extrabold text-[13px]">
+            <Link to="/login" state={{ email: sentTo }} className="press min-h-[48px] flex items-center justify-center bg-solid text-solid-foreground font-extrabold text-[13px] rounded-xl">
               BACK TO SIGN IN
             </Link>
           </div>
@@ -64,11 +64,11 @@ export default function ForgotPasswordPage() {
           {error && <FormError message={error} />}
           <Input label="Email" type="email" autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <div className="mt-2 flex flex-col">
-            <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground" />
+            <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground rounded-t-xl" />
             <button
               type="submit"
               disabled={sending || !/^\S+@\S+\.\S+$/.test(email.trim())}
-              className="press flex justify-between items-center min-h-[52px] px-4 bg-solid text-solid-foreground font-black text-[16px] disabled:opacity-60"
+              className="press flex justify-between items-center min-h-[52px] px-4 bg-solid text-solid-foreground font-black text-[16px] disabled:opacity-60 rounded-b-xl"
               style={{ fontStretch: '115%' }}
             >
               <span>{sending ? 'SENDING…' : 'SEND RESET LINK'}</span>

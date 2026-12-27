@@ -168,7 +168,7 @@ export default function UploadPage() {
             onClick={() => (step === 0 ? navigate(-1) : setStep(step - 1))}
             disabled={uploadFilm.isPending}
             aria-label={step === 0 ? 'Close' : `Back to ${STEPS[step - 1]}`}
-            className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press disabled:opacity-50"
+            className="w-11 h-11 flex items-center justify-center border-[1.5px] border-foreground press disabled:opacity-50 rounded-xl"
           >
             {step === 0 ? <X size={20} aria-hidden="true" /> : <ArrowLeft size={20} aria-hidden="true" />}
           </button>
@@ -176,7 +176,7 @@ export default function UploadPage() {
           <span className="w-11" />
         </header>
 
-        <ol aria-label="Upload steps" className="grid grid-cols-3 border-[1.5px] border-foreground">
+        <ol aria-label="Upload steps" className="grid grid-cols-3 border-[1.5px] border-foreground rounded-xl overflow-hidden">
           {STEPS.map((s, i) => (
             <li
               key={s}
@@ -198,7 +198,7 @@ export default function UploadPage() {
         </ol>
 
         {/* Live slate preview */}
-        <section aria-label="Slate preview" className="bg-k-ink text-k-paper border-[1.5px] border-foreground">
+        <section aria-label="Slate preview" className="bg-k-ink text-k-paper border-[1.5px] border-foreground rounded-2xl overflow-hidden">
           <Clap variant="fixed" className="h-4 -rotate-2 origin-bottom-left border-b-[1.5px] border-k-ink" />
           <div className="grid grid-cols-3 border-b-[1.5px] border-k-paper">
             <div className="slate-cell border-e-[1.5px] border-k-paper">Scene<b className="text-k-mustard">{genres[0] ?? '—'}</b></div>
@@ -247,7 +247,7 @@ export default function UploadPage() {
                     aria-pressed={genres.includes(g)}
                     onClick={() => toggleGenre(g)}
                     className={cn(
-                      'k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground press',
+                      'k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground press rounded-full',
                       genres.includes(g) ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                     )}
                   >
@@ -303,7 +303,7 @@ export default function UploadPage() {
                     aria-pressed={releaseAs === value}
                     onClick={() => setReleaseAs(value)}
                     className={cn(
-                      'press min-h-[52px] px-3 border-[1.5px] border-foreground font-extrabold text-[14px]',
+                      'press min-h-[52px] px-3 border-[1.5px] border-foreground font-extrabold text-[14px] rounded-xl',
                       releaseAs === value ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                     )}
                   >
@@ -318,7 +318,7 @@ export default function UploadPage() {
 
             {releaseAs === 'film' && <label
               htmlFor="video-file"
-              className="relative flex flex-col items-center justify-center gap-1.5 min-h-[130px] p-4 text-center border-2 border-dashed border-foreground bg-field cursor-pointer hover:bg-muted focus-within:outline focus-within:outline-2 focus-within:outline-hot"
+              className="relative flex flex-col items-center justify-center gap-1.5 min-h-[130px] p-4 text-center border-2 border-dashed border-foreground bg-field cursor-pointer hover:bg-muted focus-within:outline focus-within:outline-2 focus-within:outline-hot rounded-2xl overflow-hidden"
             >
               <Clapperboard size={28} aria-hidden="true" />
               <b className="text-[15px]">{videoFile ? 'Replace video file' : 'Choose a video file'}</b>
@@ -326,7 +326,7 @@ export default function UploadPage() {
               <input id="video-file" type="file" accept=".mp4,.mov,.webm,video/mp4,video/quicktime,video/webm" onChange={pickVideo} className="sr-only" />
             </label>}
             {releaseAs === 'film' && videoFile && (
-              <div className="border-[1.5px] border-foreground bg-card px-3 py-2.5 flex items-center justify-between gap-3">
+              <div className="border-[1.5px] border-foreground bg-card px-3 py-2.5 flex items-center justify-between gap-3 rounded-2xl overflow-hidden">
                 <div className="min-w-0">
                   <b className="text-[14px] block truncate">{videoFile.name}</b>
                   <span className="k-label text-[13px] text-muted-foreground">
@@ -339,7 +339,7 @@ export default function UploadPage() {
             )}
 
             <div className="grid grid-cols-[112px_minmax(0,1fr)] gap-3 items-start">
-              <div className="aspect-[4/5] border-[1.5px] border-foreground overflow-hidden">
+              <div className="aspect-[4/5] border-[1.5px] border-foreground overflow-hidden rounded-xl">
                 {thumbPreview ? (
                   <img src={thumbPreview} alt="Poster frame preview" className="w-full h-full object-cover" />
                 ) : (
@@ -353,7 +353,7 @@ export default function UploadPage() {
                 </p>
                 <label
                   htmlFor="thumb-file"
-                  className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot"
+                  className="press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot rounded-full"
                 >
                   <ImagePlus size={15} aria-hidden="true" />
                   {thumbFile ? 'Change image' : 'Add image'}
@@ -381,7 +381,7 @@ export default function UploadPage() {
         {step === 2 && (
           <div className="flex flex-col gap-4">
             <h1 className="k-display text-[26px]">READY TO RELEASE</h1>
-            <section aria-label="Poster preview" className="grid grid-cols-[132px_minmax(0,1fr)] border-[1.5px] border-foreground" style={{ background: c.bg, color: c.fg }}>
+            <section aria-label="Poster preview" className="grid grid-cols-[132px_minmax(0,1fr)] border-[1.5px] border-foreground rounded-2xl overflow-hidden" style={{ background: c.bg, color: c.fg }}>
               <div className="aspect-[4/5] border-e-[1.5px] border-k-ink overflow-hidden">
                 {thumbPreview ? (
                   <img src={thumbPreview} alt="" className="w-full h-full object-cover" />
@@ -400,21 +400,21 @@ export default function UploadPage() {
                 </span>
               </div>
             </section>
-            <ul className="border-[1.5px] border-foreground bg-field text-[14px]">
+            <ul className="border-[1.5px] border-foreground bg-field text-[14px] rounded-2xl overflow-hidden">
               <li className="flex justify-between gap-3 px-3 py-2.5 border-b border-rule"><span>Enters the vote</span><b>Week {weekNumber()}</b></li>
               <li className="flex justify-between gap-3 px-3 py-2.5 border-b border-rule"><span>Releasing</span><b>{trailerOnly ? 'Trailer only' : 'The full film'}</b></li>
               {!trailerOnly && <li className="flex justify-between gap-3 px-3 py-2.5 border-b border-rule"><span>Video</span><b className="truncate max-w-[60%]">{videoFile?.name}</b></li>}
               <li className="flex justify-between gap-3 px-3 py-2.5 border-b border-rule"><span>Trailer</span><b>{trailerFile ? 'Added' : 'None'}</b></li>
               <li className="flex justify-between gap-3 px-3 py-2.5"><span>Look</span><b className="text-end">{looks.join(', ') || 'None'}</b></li>
             </ul>
-            <label className="flex items-start gap-3 border-[1.5px] border-foreground bg-card p-3 text-[14px] cursor-pointer">
+            <label className="flex items-start gap-3 border-[1.5px] border-foreground bg-card p-3 text-[14px] cursor-pointer rounded-2xl overflow-hidden">
               <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} disabled={uploadFilm.isPending} className="mt-0.5 w-5 h-5 shrink-0 accent-[#C42320]" />
               <span>I have the rights to everything in this film: the footage, the music and the people who appear in it.</span>
             </label>
             {uploadFilm.isPending && (
               <div className="flex flex-col gap-1.5" aria-live="polite">
                 <div
-                  className="h-2.5 border-[1.5px] border-foreground bg-field"
+                  className="h-2.5 border-[1.5px] border-foreground bg-field rounded-xl"
                   role="progressbar"
                   aria-label="Release progress"
                   aria-valuemin={0}
@@ -437,7 +437,7 @@ export default function UploadPage() {
               type="button"
               disabled={!canNext}
               onClick={() => setStep(step + 1)}
-              className="press flex items-center justify-between min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] disabled:opacity-50 disabled:cursor-not-allowed"
+              className="press flex items-center justify-between min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] disabled:opacity-50 disabled:cursor-not-allowed rounded-xl"
               style={{ fontStretch: '115%' }}
             >
               <span>NEXT: {STEPS[step + 1].toUpperCase()}</span>
@@ -448,7 +448,7 @@ export default function UploadPage() {
               type="button"
               disabled={uploadFilm.isPending || !rights}
               onClick={release}
-              className="press flex items-center justify-between min-h-[56px] px-4 bg-solid text-solid-foreground font-black text-[17px] disabled:opacity-60"
+              className="press flex items-center justify-between min-h-[56px] px-4 bg-solid text-solid-foreground font-black text-[17px] disabled:opacity-60 rounded-xl"
               style={{ fontStretch: '120%' }}
             >
               <span>{uploadFilm.isPending ? 'RELEASING…' : 'RELEASE IT'}</span>

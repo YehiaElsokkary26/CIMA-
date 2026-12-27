@@ -43,7 +43,7 @@ export default function ExplorePage() {
 
 function Tabs({ tab, setTab, onInk = false }: { tab: Tab; setTab: (t: Tab) => void; onInk?: boolean }) {
   return (
-    <div role="group" aria-label="What to explore" className={cn('grid grid-cols-3 border-[1.5px] w-full sm:max-w-md', onInk ? 'border-k-paper' : 'border-foreground')}>
+    <div role="group" aria-label="What to explore" className={cn('grid grid-cols-3 border-[1.5px] w-full sm:max-w-md rounded-xl overflow-hidden', onInk ? 'border-k-paper' : 'border-foreground')}>
       {TABS.map(([id, label]) => (
         <button
           key={id}
@@ -127,7 +127,7 @@ function Clips({ setTab }: { setTab: (t: Tab) => void }) {
               type="button"
               onClick={() => setLook('')}
               aria-label={`Stop showing only ${look}`}
-              className="press self-start inline-flex items-center gap-2 min-h-[44px] px-2.5 bg-k-mustard text-k-ink font-bold text-[13px]"
+              className="press self-start inline-flex items-center gap-2 min-h-[44px] px-2.5 bg-k-mustard text-k-ink font-bold text-[13px] rounded-xl"
             >
               {look} <X size={15} aria-hidden="true" />
             </button>

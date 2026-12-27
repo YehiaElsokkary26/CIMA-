@@ -27,7 +27,7 @@ export function TrailerField({ src, clipStart, onClipStart, onPick, onRemove, di
     <label
       htmlFor={id}
       className={cn(
-        'press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot',
+        'press self-start inline-flex items-center gap-2 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold cursor-pointer hover:bg-foreground/5 focus-within:outline focus-within:outline-2 focus-within:outline-hot rounded-full',
         disabled && 'opacity-60 pointer-events-none',
       )}
     >
@@ -82,7 +82,7 @@ function ClipStartPicker({ src, start, onStart, disabled }: { src: string; start
   }, [from, duration])
 
   return (
-    <div className="border-[1.5px] border-foreground bg-card">
+    <div className="border-[1.5px] border-foreground bg-card rounded-2xl overflow-hidden">
       <video
         ref={video}
         src={src}
@@ -155,7 +155,7 @@ export function LookFields({ looks, onLooks, shotNote, onShotNote }: {
                 disabled={!on && full}
                 onClick={() => onLooks(on ? looks.filter((x) => x !== l) : [...looks, l])}
                 className={cn(
-                  'press min-h-[44px] px-2.5 border-[1.5px] border-foreground k-label text-[13px] font-semibold disabled:opacity-40',
+                  'press min-h-[44px] px-2.5 border-[1.5px] border-foreground k-label text-[13px] font-semibold disabled:opacity-40 rounded-full',
                   on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
                 )}
               >

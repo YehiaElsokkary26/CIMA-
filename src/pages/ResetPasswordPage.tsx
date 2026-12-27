@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
       <AuthFrame eyebrow="Retake" heading="This link has expired.">
         <section className="flex flex-col gap-3.5 pt-5">
           <p className="text-[15px]">Reset links work once and expire after an hour. Ask for a new one and open it on this device.</p>
-          <Link to="/forgot-password" className="press min-h-[52px] flex items-center justify-between px-4 bg-solid text-solid-foreground font-black text-[15px]">
+          <Link to="/forgot-password" className="press min-h-[52px] flex items-center justify-between px-4 bg-solid text-solid-foreground font-black text-[15px] rounded-xl">
             <span>SEND A NEW LINK</span>
             <span aria-hidden="true">→</span>
           </Link>
@@ -109,11 +109,11 @@ export default function ResetPasswordPage() {
         <Input label="New password" type="password" autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} />
         <Input label="Type it again" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         <div className="mt-2 flex flex-col">
-          <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground" />
+          <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground rounded-t-xl" />
           <button
             type="submit"
             disabled={saving || !password || !confirm}
-            className="press flex justify-between items-center min-h-[52px] px-4 bg-solid text-solid-foreground font-black text-[16px] disabled:opacity-60"
+            className="press flex justify-between items-center min-h-[52px] px-4 bg-solid text-solid-foreground font-black text-[16px] disabled:opacity-60 rounded-b-xl"
             style={{ fontStretch: '115%' }}
           >
             <span>{saving ? 'SAVING…' : 'SAVE PASSWORD'}</span>

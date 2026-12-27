@@ -14,7 +14,7 @@ export function FilmPin({ film, saved, highlighted = false }: { film: Film; save
   return (
     <article id={`published-film-${film.id}`} className={cn('relative', highlighted && 'outline outline-4 outline-k-mustard outline-offset-2')}>
       <Link to={`/film/${film.id}`} className="press group block">
-        <span className="relative block border-[1.5px] border-foreground">
+        <span className="relative block border-[1.5px] border-foreground rounded-2xl overflow-hidden">
           <FilmStill film={film} className={shape.className} />
           {film.trailerOnly ? (
             <TrailerTag className="absolute start-1.5 bottom-1.5" />
@@ -44,7 +44,7 @@ function SaveButton({ film, saved }: { film: Film; saved: boolean }) {
       aria-pressed={on}
       aria-label={on ? `${film.title} is saved. Choose boards` : `Save ${film.title}`}
       className={cn(
-        'press absolute top-1.5 end-1.5 w-11 h-11 flex items-center justify-center border-[1.5px] border-k-ink',
+        'press absolute top-1.5 end-1.5 w-11 h-11 flex items-center justify-center border-[1.5px] border-k-ink rounded-xl',
         on ? 'bg-k-mustard text-k-ink' : 'bg-k-paper text-k-ink hover:bg-k-mustard',
       )}
     >
@@ -58,9 +58,9 @@ function SaveButton({ film, saved }: { film: Film; saved: boolean }) {
 /** Last week's winner, as a poster. */
 export function WinnerPin({ film }: { film: Film }) {
   return (
-    <Link to={`/film/${film.id}`} aria-label={`Film of the week: ${film.title}`} className="press block bg-k-red text-k-paper border-[1.5px] border-foreground">
+    <Link to={`/film/${film.id}`} aria-label={`Film of the week: ${film.title}`} className="press block bg-k-red text-k-paper border-[1.5px] border-foreground rounded-2xl overflow-hidden">
       <span className="block px-2.5 py-2 k-label text-[13px] font-semibold">★ Film of the week</span>
-      <FilmStill film={film} eager className="aspect-[2/3] mx-2 border-[1.5px] border-k-ink" />
+      <FilmStill film={film} eager className="aspect-[2/3] mx-2 border-[1.5px] border-k-ink rounded-xl overflow-hidden" />
       {film.trailerOnly && <TrailerTag className="inline-block mx-2.5 mt-2" />}
       <span className="block px-2.5 pt-2 pb-2.5">
         <span lang="ar" className="k-poster block text-[20px] text-k-mustard">فيلم الأسبوع</span>
@@ -76,7 +76,7 @@ export function VotePin({ films, votedFor, voted }: { films: Film[]; voted: bool
   // Two or four tiles, so the grid never has a hole in it.
   const tiles = films.slice(0, films.length >= 4 ? 4 : films.length >= 2 ? 2 : 1)
   return (
-    <Link to="/events" className="press block bg-k-ink text-k-paper border-[1.5px] border-foreground">
+    <Link to="/events" className="press block bg-k-ink text-k-paper border-[1.5px] border-foreground rounded-2xl overflow-hidden">
       {films.length > 0 && (
         <span className={cn('grid gap-px bg-k-smoke', tiles.length > 1 && 'grid-cols-2')} aria-hidden="true">
           {tiles.map((f) => <FilmStill key={f.id} film={f} className="aspect-square" />)}
@@ -88,7 +88,7 @@ export function VotePin({ films, votedFor, voted }: { films: Film[]; voted: bool
           {voted && votedFor ? `You voted for ${votedFor}.` : films.length ? `${plural(films.length, 'film')} in the running.` : 'No films entered yet this week.'}
         </span>
         <span className="block text-[13px] font-bold text-k-mustard">Closes in {getWeekCountdown()}</span>
-        <span className="mt-2 flex items-center justify-center min-h-[44px] bg-k-red font-extrabold text-[13px]">
+        <span className="mt-2 flex items-center justify-center min-h-[44px] bg-k-red font-extrabold text-[13px] rounded-xl">
           {voted || !films.length ? 'See events' : 'Vote now'} →
         </span>
       </span>
@@ -99,11 +99,11 @@ export function VotePin({ films, votedFor, voted }: { films: Film[]; voted: bool
 /** An open festival event, as one card among the films. */
 export function FestivalPin({ event }: { event: FestivalEvent }) {
   return (
-    <Link to={`/events?event=${event.id}`} className="press block bg-k-mustard text-k-ink border-[1.5px] border-foreground">
+    <Link to={`/events?event=${event.id}`} className="press block bg-k-mustard text-k-ink border-[1.5px] border-foreground rounded-2xl overflow-hidden">
       <span className="block p-3">
         <span className="k-label block text-[13px] font-semibold">Festival · closes in {timeLeft(event.endsAt)}</span>
         <b className="k-display block text-[20px] uppercase break-words mt-1">{event.name}</b>
-        <span className="mt-2 flex items-center justify-center min-h-[44px] bg-k-ink text-k-paper font-extrabold text-[13px]">
+        <span className="mt-2 flex items-center justify-center min-h-[44px] bg-k-ink text-k-paper font-extrabold text-[13px] rounded-xl">
           Vote for the awards →
         </span>
       </span>

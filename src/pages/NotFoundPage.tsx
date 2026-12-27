@@ -10,7 +10,7 @@ export default function NotFoundPage() {
         icon={SearchX}
         title="Page not found"
         subtitle="There’s nothing at this address."
-        action={<Link to="/home" className="press inline-flex items-center min-h-[44px] px-4 bg-solid text-solid-foreground font-extrabold text-[14px]">Go to Home</Link>}
+        action={<Link to="/home" className="press inline-flex items-center min-h-[44px] px-4 bg-solid text-solid-foreground font-extrabold text-[14px] rounded-xl">Go to Home</Link>}
       />
     </div>
   )

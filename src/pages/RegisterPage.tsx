@@ -75,7 +75,7 @@ export default function RegisterPage() {
       <AuthFrame mode="up" eyebrow="Take 01 · Almost rolling" heading={localInbox ? 'Confirm your email.' : 'Check your inbox.'}>
         <section className="flex flex-col gap-3.5 pt-5" aria-live="polite">
           <LocalInbox />
-          {!localInbox && <div className="border-[1.5px] border-foreground bg-card">
+          {!localInbox && <div className="border-[1.5px] border-foreground bg-card rounded-2xl overflow-hidden">
             <Clap variant="live" className="h-2.5" />
             <div className="p-3.5 flex flex-col gap-2">
               <span className="k-label text-[13px] font-semibold">Confirmation sent</span>
@@ -92,11 +92,11 @@ export default function RegisterPage() {
               type="button"
               onClick={resend}
               disabled={resendConfirmation.isPending}
-              className="press min-h-[48px] border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 disabled:opacity-60"
+              className="press min-h-[48px] border-[1.5px] border-foreground font-extrabold text-[13px] hover:bg-foreground/5 disabled:opacity-60 rounded-xl"
             >
               {resendConfirmation.isPending ? 'SENDING…' : 'RESEND EMAIL'}
             </button>
-            <Link to="/login" state={{ email: sentTo }} className="press min-h-[48px] flex items-center justify-center bg-solid text-solid-foreground font-extrabold text-[13px]">
+            <Link to="/login" state={{ email: sentTo }} className="press min-h-[48px] flex items-center justify-center bg-solid text-solid-foreground font-extrabold text-[13px] rounded-xl">
               GO TO SIGN IN
             </Link>
           </div>
@@ -116,7 +116,7 @@ export default function RegisterPage() {
           <Link
             to="/login"
             state={{ email }}
-            className="press -mt-1.5 flex items-center justify-between min-h-[48px] px-3 bg-solid text-solid-foreground font-extrabold text-[13px]"
+            className="press -mt-1.5 flex items-center justify-between min-h-[48px] px-3 bg-solid text-solid-foreground font-extrabold text-[13px] rounded-xl"
           >
             <span>SIGN IN AS {email.toUpperCase()}</span>
             <span aria-hidden="true">→</span>
@@ -140,7 +140,7 @@ export default function RegisterPage() {
                   aria-checked={on}
                   onClick={() => setRole(r)}
                   className={cn(
-                    'press text-start border-[1.5px] border-foreground p-3 flex flex-col gap-1',
+                    'press text-start border-[1.5px] border-foreground p-3 flex flex-col gap-1 rounded-2xl overflow-hidden',
                     on ? (r === 'filmmaker' ? 'bg-k-red text-k-paper' : 'bg-k-teal text-k-paper') : 'bg-card hover:bg-muted',
                   )}
                 >
@@ -157,11 +157,11 @@ export default function RegisterPage() {
         <ConsentBoxes value={boxes} onChange={setBoxes} />
 
         <div className="mt-2 flex flex-col">
-          <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground" />
+          <Clap className="h-2.5 border-[1.5px] border-b-0 border-foreground rounded-t-xl" />
           <button
             type="submit"
             disabled={register.isPending || !name || !email || !password || !allAgreed(boxes)}
-            className="press flex justify-between items-center min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] disabled:opacity-60"
+            className="press flex justify-between items-center min-h-[52px] px-4 bg-k-red text-k-paper font-black text-[16px] disabled:opacity-60 rounded-b-xl"
             style={{ fontStretch: '115%' }}
           >
             <span>{register.isPending ? 'CREATING…' : 'CREATE ACCOUNT'}</span>

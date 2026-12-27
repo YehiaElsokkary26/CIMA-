@@ -56,7 +56,7 @@ export default function ToastContainer() {
               )}
               style={{
                 background: '#15120E',   /* Rule 12: ink-black, never pure black */
-                borderRadius: 0,
+                borderRadius: 14,
                 boxShadow: '0 4px 20px rgba(21,18,14,0.6), 0 1px 4px rgba(21,18,14,0.3)',
               }}
             >

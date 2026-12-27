@@ -72,7 +72,7 @@ export default function CrewPanel() {
                   <div key={m.id} className="relative min-w-0">
                     <Link
                       to={`/profile/${m.user.id}`}
-                      className="press border-[1.5px] border-foreground bg-card p-2 flex flex-col gap-1.5 min-w-0 h-full hover:-translate-y-px transition-transform"
+                      className="press border-[1.5px] border-foreground bg-card p-2 flex flex-col gap-1.5 min-w-0 h-full hover:-translate-y-px transition-transform rounded-2xl overflow-hidden"
                     >
                       <Avatar name={m.user.name} src={m.user.avatarUrl} size="md" />
                       <b className="text-[14px] leading-tight line-clamp-2 break-words">{m.user.name}</b>
@@ -106,7 +106,7 @@ export default function CrewPanel() {
                 const a = answers[req.id]
                 const from = req.from
                 return (
-                  <article key={req.id} className="border-[1.5px] border-foreground bg-field flex flex-col">
+                  <article key={req.id} className="border-[1.5px] border-foreground bg-field flex flex-col rounded-2xl overflow-hidden">
                     <div className="flex items-center justify-between px-2.5 py-2 bg-solid text-solid-foreground">
                       <span className="font-black text-[14px]" style={{ fontStretch: '120%' }}>CALL SHEET</span>
                       <span className="k-label text-[13px]">
@@ -146,7 +146,7 @@ export default function CrewPanel() {
                         <button
                           type="button"
                           onClick={() => answer(req, true)}
-                          className="min-h-[46px] font-extrabold text-[13px] bg-k-red text-k-paper hover:brightness-110 press"
+                          className="min-h-[46px] font-extrabold text-[13px] bg-k-red text-k-paper hover:brightness-110 press rounded-xl"
                         >
                           SIGN ON
                         </button>
@@ -184,7 +184,7 @@ export default function CrewPanel() {
                             onError: () => toast.error('Couldn’t withdraw it. Try again.'),
                           })
                         }
-                        className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                        className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60 rounded-full"
                       >
                         {cancel.isPending && cancel.variables === r.id ? 'Withdrawing…' : 'Withdraw'}
                       </button>

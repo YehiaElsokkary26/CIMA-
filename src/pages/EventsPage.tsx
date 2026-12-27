@@ -99,7 +99,7 @@ function WeeklyVote() {
             title="Couldn’t load the sheet"
             subtitle="Something went wrong reaching the server."
             action={
-              <button type="button" onClick={() => refetch()} className="press min-h-[44px] px-4 bg-k-mustard text-k-ink font-extrabold text-[13px]">
+              <button type="button" onClick={() => refetch()} className="press min-h-[44px] px-4 bg-k-mustard text-k-ink font-extrabold text-[13px] rounded-xl">
                 RETRY
               </button>
             }
@@ -117,7 +117,7 @@ function WeeklyVote() {
             className="[&_h3]:text-k-paper [&_p]:text-k-sand [&_svg]:text-foreground"
           />
         ) : (
-          <section aria-label="This week’s films" className="bg-[#221E18] border border-k-smoke">
+          <section aria-label="This week’s films" className="bg-[#221E18] border border-k-smoke rounded-2xl overflow-hidden">
             <Sprockets />
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-3.5 gap-y-5 p-4">
               {films.map((f, i) => {
@@ -194,7 +194,7 @@ function Winners() {
         {loadingLatest ? (
           <div className="skeleton h-[220px]" aria-hidden="true" />
         ) : latest ? (
-          <Link to="/reveal" className="press block border-[1.5px] border-foreground bg-k-red text-k-paper">
+          <Link to="/reveal" className="press block border-[1.5px] border-foreground bg-k-red text-k-paper rounded-2xl overflow-hidden">
             <FilmStill film={latest} className="h-[200px] sm:h-[240px] border-b-[1.5px] border-k-ink" />
             {latest.trailerOnly && <TrailerTag className="inline-block mx-3 mt-3" />}
             <div className="p-3 flex items-end justify-between gap-3">
@@ -202,7 +202,7 @@ function Winners() {
                 <h3 className="k-display text-[24px] uppercase break-words">{latest.title}</h3>
                 <p className="text-[13px] mt-1 truncate">{latest.uploader?.name ?? 'Unknown'} · {plural(latest.winningVotes ?? 0, 'vote')}</p>
               </div>
-              <span className="shrink-0 min-h-[44px] px-3 inline-flex items-center bg-k-ink text-k-paper font-extrabold text-[13px]">Watch the reveal →</span>
+              <span className="shrink-0 min-h-[44px] px-3 inline-flex items-center bg-k-ink text-k-paper font-extrabold text-[13px] rounded-xl">Watch the reveal →</span>
             </div>
           </Link>
         ) : (
@@ -219,14 +219,14 @@ function Winners() {
         ) : isError ? (
           <div className="flex items-center justify-between gap-3 py-3 text-[14px]">
             <span>Couldn’t load past winners.</span>
-            <button type="button" onClick={() => refetch()} className="press min-h-[44px] px-3 border-[1.5px] border-foreground font-bold text-[13px]">Retry</button>
+            <button type="button" onClick={() => refetch()} className="press min-h-[44px] px-3 border-[1.5px] border-foreground font-bold text-[13px] rounded-xl">Retry</button>
           </div>
         ) : past?.length ? (
           <ol>
             {past.map(({ weekKey, winningVotes, film }) => (
               <li key={weekKey} className="border-b border-rule">
                 <Link to={`/film/${film.id}`} className="group grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 py-2.5">
-                  <FilmStill film={film} className="h-[52px] border-[1.5px] border-foreground" />
+                  <FilmStill film={film} className="h-[52px] border-[1.5px] border-foreground rounded-xl" />
                   <span className="min-w-0">
                     <b className="block text-[15px] truncate group-hover:text-hot">{film.title}</b>
                     <span className="block text-[13px] text-muted-foreground truncate">{film.uploader?.name ?? 'Unknown'} · {plural(winningVotes, 'vote')}</span>

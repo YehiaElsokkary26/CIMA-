@@ -43,7 +43,7 @@ export default function ConfirmDialog({
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-body`}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-sm border-[1.5px] border-foreground bg-background"
+        className="w-full max-w-sm border-[1.5px] border-foreground bg-background rounded-2xl"
       >
         <div className="clap h-3" aria-hidden="true" />
         <div className="p-4 flex flex-col gap-2">
@@ -73,7 +73,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={!ready}
-            className="min-h-[48px] font-extrabold text-[13px] bg-k-red text-k-paper hover:brightness-110 disabled:opacity-50 flex items-center justify-center gap-2"
+            className="min-h-[48px] font-extrabold text-[13px] bg-k-red text-k-paper hover:brightness-110 disabled:opacity-50 flex items-center justify-center gap-2 rounded-xl"
           >
             {busy && <Loader2 size={15} className="animate-spin" aria-hidden="true" />}
             {confirm}

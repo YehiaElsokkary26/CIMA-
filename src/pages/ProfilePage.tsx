@@ -133,14 +133,14 @@ export default function ProfilePage() {
             </div>
             {isOwn && (
               <div className="flex gap-1.5">
-                <Link to="/profile/me/edit" className="inline-flex items-center gap-1.5 k-label text-[13px] bg-k-ink text-k-paper px-2.5 min-h-[44px] press">
+                <Link to="/profile/me/edit" className="inline-flex items-center gap-1.5 k-label text-[13px] bg-k-ink text-k-paper px-2.5 min-h-[44px] press rounded-xl">
                   <Pencil size={13} aria-hidden="true" /> Edit
                 </Link>
                 <button
                   type="button"
                   onClick={() => setConfirmLogout(true)}
                   aria-label="Sign out"
-                  className="w-11 h-11 flex items-center justify-center bg-k-ink text-k-paper press"
+                  className="w-11 h-11 flex items-center justify-center bg-k-ink text-k-paper press rounded-xl"
                 >
                   <LogOut size={15} aria-hidden="true" />
                 </button>
@@ -179,7 +179,7 @@ export default function ProfilePage() {
           <button
             type="button"
             onClick={() => setTab('Crew')}
-            className="press mt-4 w-full flex items-center justify-between gap-3 min-h-[52px] px-4 border-[1.5px] border-foreground bg-k-mustard text-k-ink font-extrabold text-[14px] text-start"
+            className="press mt-4 w-full flex items-center justify-between gap-3 min-h-[52px] px-4 border-[1.5px] border-foreground bg-k-mustard text-k-ink font-extrabold text-[14px] text-start rounded-xl"
           >
             <span>{plural(waiting, 'call sheet')} waiting for your answer</span>
             <span aria-hidden="true">→</span>
@@ -189,7 +189,7 @@ export default function ProfilePage() {
         {/* Actions */}
         <div className="flex flex-col gap-2 py-4">
           {!isOwn && profile.isBlocked && (
-            <p className="border-[1.5px] border-foreground bg-card px-3 py-2.5 text-[14px]">
+            <p className="border-[1.5px] border-foreground bg-card px-3 py-2.5 text-[14px] rounded-2xl overflow-hidden">
               You blocked {profile.name}. You don’t see each other’s films or notes, and they can’t contact you.
             </p>
           )}
@@ -198,7 +198,7 @@ export default function ProfilePage() {
               type="button"
               onClick={ask}
               disabled={!canAsk}
-              className="press min-h-[48px] bg-k-red text-k-paper font-extrabold text-[14px] disabled:bg-k-teal"
+              className="press min-h-[48px] bg-k-red text-k-paper font-extrabold text-[14px] disabled:bg-k-teal rounded-xl"
               style={{ fontStretch: '110%' }}
             >
               {crewStatus.status === 'crew'
@@ -215,7 +215,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setReporting(true)}
-                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5"
+                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 rounded-xl"
               >
                 <Flag size={14} aria-hidden="true" /> Report
               </button>
@@ -227,7 +227,7 @@ export default function ProfilePage() {
                     ? setBlocked.mutate({ userId: profile.id, blocked: false }, { onSuccess: () => toast.success(`${profile.name} is unblocked.`) })
                     : setConfirmBlock(true)
                 }
-                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60"
+                className="press flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 disabled:opacity-60 rounded-xl"
               >
                 <Ban size={14} aria-hidden="true" /> {profile.isBlocked ? 'Unblock' : 'Block'}
               </button>
@@ -241,7 +241,7 @@ export default function ProfilePage() {
               onClick={() => updateProfile.mutate({ lookingForCollaborators: !openToCollab })}
               disabled={updateProfile.isPending}
               className={cn(
-                'press flex items-center justify-between gap-3 min-h-[52px] px-3 border-[1.5px] border-foreground text-start disabled:opacity-60',
+                'press flex items-center justify-between gap-3 min-h-[52px] px-3 border-[1.5px] border-foreground text-start disabled:opacity-60 rounded-xl',
                 openToCollab ? 'bg-k-mustard text-k-ink' : 'bg-field',
               )}
             >
@@ -249,8 +249,8 @@ export default function ProfilePage() {
                 <b className="text-[14px]">Open to crew</b>
                 <span className="text-[13px] opacity-80">Show up in Explore for people looking for a crew</span>
               </span>
-              <span aria-hidden="true" className="w-[46px] h-[26px] border-[1.5px] border-k-ink relative shrink-0 bg-k-paper">
-                <span className={cn('absolute top-[2px] w-[19px] h-[19px] bg-k-ink transition-all', openToCollab ? 'left-[23px]' : 'left-[2px]')} />
+              <span aria-hidden="true" className="w-[46px] h-[26px] border-[1.5px] border-k-ink relative shrink-0 bg-k-paper rounded-full">
+                <span className={cn('absolute top-[2px] w-[19px] h-[19px] rounded-full bg-k-ink transition-all', openToCollab ? 'left-[23px]' : 'left-[2px]')} />
               </span>
             </button>
           )}
@@ -259,7 +259,7 @@ export default function ProfilePage() {
               type="button"
               onClick={() => updateRole.mutate('filmmaker')}
               disabled={updateRole.isPending}
-              className="press flex items-center justify-between min-h-[52px] px-4 bg-k-red text-k-paper font-extrabold text-[14px] disabled:opacity-60"
+              className="press flex items-center justify-between min-h-[52px] px-4 bg-k-red text-k-paper font-extrabold text-[14px] disabled:opacity-60 rounded-xl"
               style={{ fontStretch: '110%' }}
             >
               <span className="flex items-center gap-2"><FilmIcon size={16} aria-hidden="true" /> BECOME A FILMMAKER</span>
@@ -271,7 +271,7 @@ export default function ProfilePage() {
         {laurels.length > 0 && (
           <section aria-label="Laurels" className="flex gap-2 flex-wrap">
             {laurels.map((f) => (
-              <Link key={f.id} to={`/film/${f.id}`} className="press border-[1.5px] border-foreground bg-k-mustard text-k-ink px-2.5 py-2 flex flex-col">
+              <Link key={f.id} to={`/film/${f.id}`} className="press border-[1.5px] border-foreground bg-k-mustard text-k-ink px-2.5 py-2 flex flex-col rounded-2xl overflow-hidden">
                 <span className="k-label text-[13px]">★ Film of the week</span>
                 <b className="text-[13px]">{f.title}</b>
               </Link>
@@ -284,19 +284,19 @@ export default function ProfilePage() {
             {!!profile.crewRoles?.length && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="k-label text-[13px] text-muted-foreground w-16">Roles</span>
-                {profile.crewRoles.map((r) => <span key={r} className="k-label text-[13px] font-semibold px-1.5 py-0.5 bg-solid text-solid-foreground">{r}</span>)}
+                {profile.crewRoles.map((r) => <span key={r} className="k-label text-[13px] font-semibold px-2 py-0.5 bg-solid text-solid-foreground rounded-full">{r}</span>)}
               </div>
             )}
             {!!profile.favoriteGenres?.length && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="k-label text-[13px] text-muted-foreground w-16">Scenes</span>
-                {profile.favoriteGenres.map((g) => <span key={g} className="k-label text-[13px] font-semibold px-1.5 py-0.5 border border-foreground">{g}</span>)}
+                {profile.favoriteGenres.map((g) => <span key={g} className="k-label text-[13px] font-semibold px-2 py-0.5 border border-foreground rounded-full">{g}</span>)}
               </div>
             )}
           </section>
         ) : null}
 
-        <div role="tablist" aria-label="Profile sections" className={cn('mt-4 grid border-[1.5px] border-foreground sm:max-w-sm', isOwn ? 'grid-cols-3' : 'grid-cols-2')}>
+        <div role="tablist" aria-label="Profile sections" className={cn('mt-4 grid border-[1.5px] border-foreground sm:max-w-sm rounded-2xl overflow-hidden', isOwn ? 'grid-cols-3' : 'grid-cols-2')}>
           {((isOwn ? ['Films', 'Saved', 'Crew'] : ['Films', 'Crew']) as Tab[]).map((t) => (
             <button
               key={t}
@@ -324,7 +324,7 @@ export default function ProfilePage() {
                 subtitle={profile.isBlocked ? 'Films by people you blocked are hidden.' : isOwn && isFilmmaker ? 'Slate your first film and release it to the week’s vote.' : 'Nothing released yet.'}
                 action={
                   isOwn && isFilmmaker ? (
-                    <Link to="/upload" className="press inline-flex items-center min-h-[44px] px-4 bg-k-red text-k-paper font-extrabold text-[13px]">
+                    <Link to="/upload" className="press inline-flex items-center min-h-[44px] px-4 bg-k-red text-k-paper font-extrabold text-[13px] rounded-xl">
                       UPLOAD A FILM
                     </Link>
                   ) : undefined
@@ -401,7 +401,7 @@ function FilmRows({ films }: { films: Film[] }) {
             to={`/film/${f.id}`}
             className="grid grid-cols-[64px_minmax(0,1fr)_auto] gap-3 items-center py-2.5 border-b border-rule hover:bg-foreground/5"
           >
-            <FilmStill film={f} className="w-16 h-16 border-[1.5px] border-foreground" />
+            <FilmStill film={f} className="w-16 h-16 border-[1.5px] border-foreground rounded-xl" />
             <span className="min-w-0 flex flex-col gap-0.5">
               <b className="text-[15px] leading-tight truncate">{f.title}</b>
               <span className="k-label text-[13px] text-muted-foreground truncate">

@@ -54,14 +54,14 @@ export default function EventsAdmin() {
     <section className="flex flex-col gap-3" aria-label="Festival events">
       <SectionHeader title="EVENTS" meta={events.data ? plural(events.data.length, 'event') : undefined} />
       {!!events.data?.length && (
-        <ul className="border-[1.5px] border-foreground">
+        <ul className="border-[1.5px] border-foreground rounded-2xl overflow-hidden">
           {events.data.map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-3 p-3 border-b border-rule last:border-b-0">
               <Link to={`/events?event=${e.id}`} className="min-w-0 flex flex-col min-h-[44px] justify-center">
                 <b className="text-[14px] truncate">{e.name}</b>
                 <span className="text-[13px] text-muted-foreground">{e.status} · {plural(e.filmCount, 'film')}</span>
               </Link>
-              <button type="button" onClick={() => setDeleting(e)} className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5">
+              <button type="button" onClick={() => setDeleting(e)} className="press shrink-0 min-h-[44px] px-3 border-[1.5px] border-foreground k-label text-[13px] font-semibold hover:bg-foreground/5 rounded-full">
                 Delete
               </button>
             </li>
@@ -69,7 +69,7 @@ export default function EventsAdmin() {
         </ul>
       )}
 
-      <form onSubmit={submit} className="flex flex-col gap-3 border-[1.5px] border-foreground bg-card p-3">
+      <form onSubmit={submit} className="flex flex-col gap-3 border-[1.5px] border-foreground bg-card p-3 rounded-2xl overflow-hidden">
         <h3 className="font-black text-[16px]">New event</h3>
         <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} placeholder="Klaket Winter Festival" />
         <Input label="One line about it" value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={200} />
@@ -83,7 +83,7 @@ export default function EventsAdmin() {
         </label>
         <fieldset className="flex flex-col gap-1">
           <legend className="k-label text-[13px] font-semibold mb-1">Films in the event · {picked.length} picked</legend>
-          <div className="max-h-[280px] overflow-y-auto border-[1.5px] border-foreground bg-field">
+          <div className="max-h-[280px] overflow-y-auto border-[1.5px] border-foreground bg-field rounded-2xl">
             {(films.data ?? []).map((f) => (
               <label key={f.id} className="flex items-center gap-3 min-h-[44px] px-3 border-b border-rule last:border-b-0">
                 <input

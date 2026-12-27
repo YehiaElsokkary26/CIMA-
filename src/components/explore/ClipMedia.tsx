@@ -164,7 +164,7 @@ export default function ClipMedia({ film, active, near = false, muted = true, fi
             className="absolute inset-0 flex items-center justify-center focus-visible:outline-offset-[-4px]"
           >
             {active && !playing && (
-              <span className="w-16 h-16 flex items-center justify-center bg-k-ink text-k-paper border-[1.5px] border-k-paper">
+              <span className="w-16 h-16 flex items-center justify-center bg-k-ink text-k-paper border-[1.5px] border-k-paper rounded-xl">
                 <Play size={28} aria-hidden="true" />
               </span>
             )}

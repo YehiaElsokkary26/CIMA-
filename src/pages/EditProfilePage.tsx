@@ -40,7 +40,7 @@ function Chips({
               aria-pressed={on}
               onClick={() => onToggle(o)}
               className={cn(
-                'k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground press',
+                'k-label text-[13px] font-semibold px-3 min-h-[44px] border-[1.5px] border-foreground press rounded-full',
                 on ? 'bg-solid text-solid-foreground' : 'hover:bg-foreground/5',
               )}
             >
@@ -133,7 +133,7 @@ export default function EditProfilePage() {
             type="button"
             onClick={() => navigate('/profile/me')}
             aria-label="Back to your profile"
-            className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press"
+            className="w-11 h-11 shrink-0 flex items-center justify-center border-[1.5px] border-foreground press rounded-xl"
           >
             <ArrowLeft size={20} aria-hidden="true" />
           </button>
@@ -142,7 +142,7 @@ export default function EditProfilePage() {
             type="button"
             onClick={save}
             disabled={saving}
-            className="press min-h-[44px] px-4 bg-k-red text-k-paper font-extrabold text-[13px] inline-flex items-center gap-2 disabled:opacity-60"
+            className="press min-h-[44px] px-4 bg-k-red text-k-paper font-extrabold text-[13px] inline-flex items-center gap-2 disabled:opacity-60 rounded-xl"
           >
             {saving && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
             {saving ? 'SAVING…' : 'SAVE'}
@@ -153,7 +153,7 @@ export default function EditProfilePage() {
       <div className="max-w-2xl mx-auto px-4 pt-4 pb-10 flex flex-col gap-6">
         {/* Banner + photo */}
         <section aria-label="Photos" className="flex flex-col">
-          <div className="relative h-36 border-[1.5px] border-foreground overflow-hidden bg-k-teal">
+          <div className="relative h-36 border-[1.5px] border-foreground overflow-hidden bg-k-teal rounded-2xl">
             {bannerPreview ? (
               <img src={bannerPreview} alt="Banner preview" className="w-full h-full object-cover" />
             ) : (
@@ -162,7 +162,7 @@ export default function EditProfilePage() {
             <button
               type="button"
               onClick={() => bannerInput.current?.click()}
-              className="press absolute end-2 bottom-2 inline-flex items-center gap-1.5 min-h-[44px] px-2.5 bg-k-ink text-k-paper k-label text-[13px] font-semibold"
+              className="press absolute end-2 bottom-2 inline-flex items-center gap-1.5 min-h-[44px] px-2.5 bg-k-ink text-k-paper k-label text-[13px] font-semibold rounded-xl"
             >
               <ImagePlus size={14} aria-hidden="true" /> {bannerPreview ? 'Change banner' : 'Add banner'}
             </button>
@@ -175,7 +175,7 @@ export default function EditProfilePage() {
                 type="button"
                 onClick={() => avatarInput.current?.click()}
                 aria-label="Change profile photo"
-                className="press absolute -end-1 -bottom-1 w-11 h-11 flex items-center justify-center bg-k-red text-k-paper border-2 border-background"
+                className="press absolute -end-1 -bottom-1 w-11 h-11 flex items-center justify-center bg-k-red text-k-paper border-2 border-background rounded-xl"
               >
                 <Camera size={15} aria-hidden="true" />
               </button>

@@ -37,7 +37,7 @@ export default function PosterWall({ initialQuery = '' }: { initialQuery?: strin
       <SearchBox id="posters-q" label="Search films, directors, schools" placeholder="Try “documentary” or “Cairo”" value={query} onChange={setQuery} />
       <Chips label="Filter by scene (genre)" options={SCENES} value={scene} onChange={setScene} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex border-[1.5px] border-foreground" role="group" aria-label="Sort">
+        <div className="flex border-[1.5px] border-foreground rounded-2xl overflow-hidden" role="group" aria-label="Sort">
           {(Object.keys(SORT_PARAM) as SortOption[]).map((s) => (
             <button
               key={s}
@@ -55,7 +55,7 @@ export default function PosterWall({ initialQuery = '' }: { initialQuery?: strin
           <select
             value={look}
             onChange={(e) => setLook(e.target.value)}
-            className="border-[1.5px] border-foreground bg-field text-foreground px-2 min-h-[44px] text-[16px]"
+            className="border-[1.5px] border-foreground bg-field text-foreground px-2 min-h-[44px] text-[16px] rounded-xl"
           >
             <option value="">Any</option>
             {LOOKS.map((l) => <option key={l} value={l}>{l}</option>)}

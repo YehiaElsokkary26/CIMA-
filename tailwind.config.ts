@@ -71,16 +71,15 @@ const config: Config = {
       },
 
       borderRadius: {
-        lg:  '0px',
-        md:  '0px',
-        sm:  '0px',
-        xl:  '0px',
-        '2xl': '0px',
-        none:'0px',
+        sm:  '6px',
+        md:  '8px',
+        lg:  '12px',
+        xl:  '12px',
+        '2xl': '16px',
       },
 
       fontFamily: {
-        sans:    ['Archivo', 'Arial', 'system-ui', 'sans-serif'],
+        sans:    ['Outfit', '"IBM Plex Sans Arabic"', 'Arial', 'system-ui', 'sans-serif'],
         display: ['Archivo', 'Arial Narrow', 'Arial', 'sans-serif'],
         arabic:  ['"IBM Plex Sans Arabic"', 'Tahoma', 'sans-serif'],
         poster:  ['Lalezar', '"IBM Plex Sans Arabic"', 'sans-serif'],
